@@ -5,7 +5,9 @@
     "petedio-iac pull requests 749, 751, 752, 753, 754 and 756 and their descriptions",
     "the aws-apply workflow runs of 2026-11-18, including the failed and the successful apply",
     "pete-bot src/failover/registry.ts and services.ts",
-    "pete-bot pull requests 138 and 139"
+    "pete-bot pull requests 138 and 139",
+    "petedio-iac pull requests 783, 810 and 834",
+    "the PET-966 and PET-932 work items"
   ],
   "title": "Teaching a homelab to fail over to AWS",
   "tag": "Failover",
@@ -64,7 +66,7 @@
     {
       "heading": "Result",
       "paragraphs": [
-        "The AWS site, API, table and sign-in exist and were applied through the same approval gate as the lab. The certificate, health check and failover records are written and not applied, so failover is not live. The dashboard reads the lab side of two services from a live health check. The other four show unknown, and every AWS side shows unknown because the cloud watchdog does not exist. A service with no health URL shows as unknown, never as healthy, and a redirect to a login page counts as no reading. Nothing switches automatically, and the dashboard's staging copy is read-only."
+        "The AWS site, API, table and sign-in exist and were applied through the same approval gate as the lab. The certificate, health check and failover records are written and not applied, so general failover is not live. Two things have changed since the first apply. A cloud watchdog now exists: CloudWatch alarms, event ingestion and a budget notification (PET-966), and it probes the portfolio from outside the lab. And one service did move: sign-in now runs from AWS, with the lab copy as a standby. That is its own study. The dashboard still shows a service with no health URL as unknown, never as healthy, and a redirect to a login page counts as no reading. Nothing else switches automatically, and the dashboard's staging copy is read-only."
       ]
     },
     {
