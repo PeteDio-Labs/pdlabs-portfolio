@@ -1,0 +1,77 @@
+{
+  "slug": "authentik-on-aws-with-a-way-back",
+  "date": "2026-12-08",
+  "sources": [
+    "petedio-iac pull requests 776, 825, 834 and 836 and their descriptions",
+    "the PET-932 work item comments of 2026-12-07 and 2026-12-08",
+    "the Authentik AWS runbook in petedio-iac"
+  ],
+  "title": "Moving my login off the lab, with a tested way back",
+  "tag": "Failover",
+  "accent": "blue",
+  "summary": "Every sign-in I run depended on one rack at home. I moved the identity provider to AWS, kept the lab copy as a standby, and drilled the way back before I trusted it.",
+  "stat": {
+    "value": "5",
+    "label": "row counts compared on both sides before the name moved"
+  },
+  "facts": [
+    {
+      "label": "Serving copy",
+      "value": "AWS",
+      "detail": "since 2026-12-07"
+    },
+    {
+      "label": "Lab copy",
+      "value": "Standby",
+      "detail": "restores the newest backup four times a day while armed"
+    },
+    {
+      "label": "Rollback drill",
+      "value": "Passed",
+      "detail": "the lab copy served and I signed in with a second factor"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "My identity provider, Authentik, signs me in to Vault, the dashboard and most of the lab's web apps. It ran on one container at home. A power outage or a rack loss would take the lab down and my way in with it, and that is when I need to sign in most."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "I run Authentik on an EC2 host behind its own tunnel, with a switch in Terraform that decides which side the sign-in name points at. I made AWS the serving copy and the lab container the standby, and I wrote the way back before the move.",
+        "The cutover script stops the lab copy, copies the database, waits for the AWS host to restore that exact copy, and compares five row counts. On any mismatch it starts the lab copy again and exits non-zero. When the counts match, it arms the lab container as the standby of that copy. A timer inside the container then restores the newest AWS backup four times a day, but only while the container is armed and its server is stopped, so the standby cannot overwrite a copy that is serving.",
+        "The planned return holds the AWS host, takes a last backup, restores it in the lab, compares the counts and starts the lab copy. Six alert rules watch the standby: unread, not valid, stale, idle, armed but running, and not running. The standby's cloud key can read the backup folder and nothing else, and the script proves that scope before it stores the key."
+      ]
+    },
+    {
+      "heading": "The cutover and the drill",
+      "paragraphs": [
+        "On 2026-12-07 I ran the final copy at 6:31 PM Eastern. Both sides held 9 users, 5 groups, 3 apps, 3 providers and 63,297 events. One pull request flipped the switch, and the name moved after the merge and one approved apply.",
+        "That night I drilled the return. The lab copy started from a backup taken after the cutover, and I signed in on it with my password and second factor. The sign-in name never moved during the drill. Then I stopped the lab copy and the standby restored the newest backup: 159 tables and the users, with its server and worker stopped. I retired the DNS token that the earlier design needed, and deleted its Vault path."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "The plan changed once. An earlier plan repointed the name through a DNS token. On 2026-12-06 I chose a simpler shape, with AWS always serving and the lab as a tested way back, so the token had no job. The standby needed more care than the cutover: a copy that restores itself over a serving database is a data-loss bug, so every restore checks that the container is armed and stopped.",
+        "I have not proven that an AWS outage moves sign-in back to the lab without me. The way back is a drilled procedure that I run, not an automatic one."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Build and drill the way back before the move, and let the proof be a sign-in on the fallback. And delete the credential a changed design no longer needs."
+      ]
+    }
+  ],
+  "skills": [
+    "AWS",
+    "Terraform",
+    "Disaster recovery",
+    "Identity and access",
+    "Runbooks"
+  ]
+}

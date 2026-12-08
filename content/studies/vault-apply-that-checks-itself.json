@@ -1,0 +1,73 @@
+{
+  "slug": "vault-apply-that-checks-itself",
+  "date": "2026-12-08",
+  "sources": [
+    "petedio-iac pull requests 823, 827, 828, 830 and 832 and the description of 823",
+    "the PET-993 work item"
+  ],
+  "title": "Letting CI change Vault's policies, with a guard that parses",
+  "tag": "Security",
+  "accent": "red",
+  "summary": "A CI job that can edit Vault's policies is a path to every secret. I made the guard read policies as data, moved the job to its own runner, and added a second control that reads Vault afterwards.",
+  "stat": {
+    "value": "43",
+    "label": "guard tests, each changing one thing in a passing fixture"
+  },
+  "facts": [
+    {
+      "label": "Guard tests",
+      "value": "43",
+      "detail": "every refusal test breaks one rule of a passing case"
+    },
+    {
+      "label": "Watch tests",
+      "value": "10",
+      "detail": "on the check that reads Vault after each apply"
+    },
+    {
+      "label": "Independent reviews",
+      "value": "2",
+      "detail": "one per head, and their findings became commits"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "Changes to Vault's own policies had to run from my Mac, which made every small change a manual step. I wanted CI to apply them, behind a guard that refuses anything dangerous. A design review of the first guard found three weaknesses. It matched policy text with patterns, so a cleverly written policy could pass. It ran its job on a runner shared with other jobs. And nothing checked Vault afterwards."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "The guard now parses. It accepts one grammar of path and capability stanzas in plain ASCII and refuses the whole policy on anything else, and the diff I approve comes from the same parser. A policy may read only what its row in a table lists. No rule turns a policy's name into a read. For roles, the guard reads each attribute and demands that an attribute it does not know is unset. An update cannot drop a claim or widen who may use the role.",
+        "The apply job runs on its own runner, a container with no Docker and no sudo, registered to this repository only. A root-owned gate refuses every job except one workflow file on the main branch. A second workflow runs four times a day, plans the root and lists the policy and role names Vault holds. It reports any name that main does not declare, matched exactly, and any resource whose plan is not empty. A red run messages me."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "The second and third commits of the pull request exist because two independent reviews found holes in the first. The watch also reported unset against empty as drift, so a clean state looked broken, and it sent the same message on every run. I fixed it in follow-ups: one message per result, and a count of the values Vault fills in itself so they are not drift.",
+        "I could not verify some things from the build environment. I did not know whether a job's environment could reach the runner's start hook, so the gate is written to hold either way and a canary tests it on the box. I did not know how the provider reports unset attributes in a real plan, and a wrong guess refuses a change and names the attribute, so it fails safe."
+      ]
+    },
+    {
+      "heading": "Result",
+      "paragraphs": [
+        "The change merged and the work item closed on 2026-12-07. A later change let a deploy policy read one internal key through the gated apply, with no Mac step, and the guard's tables list exactly that read. The guard's tests now run on every pull request. Nothing in CI ran them before."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "A guard that matches text can be talked around. Parse the input, put every grant in a table, and add a second control that reads the system after the first one acts."
+      ]
+    }
+  ],
+  "skills": [
+    "Secrets management",
+    "Policy as code",
+    "CI security",
+    "Threat modeling"
+  ]
+}
