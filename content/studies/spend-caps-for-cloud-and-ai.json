@@ -1,0 +1,68 @@
+{
+  "slug": "spend-caps-for-cloud-and-ai",
+  "date": "2026-12-08",
+  "sources": [
+    "petedio-iac environments/offsite-watchdog/budgets.tf",
+    "petedio-iac pull request 799",
+    "petedio-iac docs/runbooks/api-spend-cap.md"
+  ],
+  "title": "Spend controls for a cloud account that runs on credit, and for AI calls",
+  "tag": "Cost control",
+  "accent": "blue",
+  "summary": "My AWS account runs on credit that ends in April 2027, and my agents could call a paid AI API. I set caps before the first dollar: budgets that watch the credit burn, and a rule that a key does not exist until its cap does.",
+  "stat": {
+    "value": "$0",
+    "label": "the AI API cap until a lane is added, set on purpose"
+  },
+  "facts": [
+    {
+      "label": "Budgets",
+      "value": "2",
+      "detail": "a monthly burn and a cumulative total over the credit period"
+    },
+    {
+      "label": "Monthly alerts",
+      "value": "5",
+      "detail": "50, 80 and 100 percent actual, 100 percent forecast, and a dollar line"
+    },
+    {
+      "label": "AI key rule",
+      "value": "Cap first",
+      "detail": "the workspace limit is the hard cap, the code guard a second check"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "Credit hides cost. If the bill shows zero until the credit runs out, the first sign of a runaway resource is the day it stops being free. A paid AI key has the same shape: a loop in an agent can spend a month's allowance in an afternoon."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "In AWS I wrote two budgets in Terraform. Both exclude credits from the cost they measure, so the burn shows even while a credit pays for it. The monthly one sends email at 50, 80 and 100 percent of actual spend, at 100 percent forecast, and at a fixed dollar amount. The cumulative one covers the whole credit period and ends on the credit's expiry date. Both budgets carry tags that name the credit plan and its expiry. I wrote them in Terraform and could not read the live account from this session, so the budgets are written, not shown applied.",
+        "For AI, the rule is a cap before a key. No service I run calls a paid model API: the lab agent and the merge desk's fallback reviewer run on a local model, and the gateway has no key for a paid lane, and I chose that on purpose, so the cap is zero. The runbook says what happens if I add a paid lane. First I create a workspace in the vendor's console with a monthly spend limit and a notification at 80 percent. The key is created inside that workspace only, because a key from the default workspace has no cap. A guard in the code, which counts tokens times price and refuses at 100 percent, ships in the same pull request as the lane. The console limit is the hard cap. The guard is a second check and does not replace it.",
+        "A command in the runbook confirms that no lane exists. It reports a clear result when nothing matches, and fails loudly when it could not read the files."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "My first design used a CloudWatch billing alarm. The account's organization policy denies the notification service in the region where billing metrics live, so the alarm had no topic to send to, and every plan failed on the missing topic. I moved the warning into a fifth budget notification, which emails directly. A budget holds at most five notifications, so that one took the last slot. I recorded the limit and removed the dead alarm."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Set the cap before the spend exists, and measure the burn the credit hides. When a control is blocked, use the control that works, not no control."
+      ]
+    }
+  ],
+  "skills": [
+    "AWS",
+    "FinOps",
+    "Terraform",
+    "Risk management"
+  ]
+}
