@@ -1,10 +1,10 @@
 {
   "slug": "vault-unseals-itself",
   "date": "2026-11-19",
-  "title": "Letting Vault unseal itself, and signing in without the root token",
+  "title": "Letting Vault unseal itself, signing in without the root token, and putting it on the internet",
   "tag": "Security",
   "accent": "red",
-  "summary": "Two racing unseal watchers gave way to a cloud key service, then a read-only login through my identity provider.",
+  "summary": "Two racing unseal watchers gave way to a cloud key service, then a login through my identity provider, then a public address with no gate in front of it.",
   "stat": {
     "value": "0",
     "label": "keys on any machine that can unseal Vault"
@@ -21,7 +21,7 @@
       "paragraphs": [
         "I compared the auto-unseal options and chose a managed key in AWS KMS. Vault now opens itself on start by asking the key service to unwrap its master key, so no unseal key sits on any host. The old unseal share became a recovery key: it can make a new root token and cannot unseal. I took Vault out of the nightly stop-backup, retired both watchers and pinned the key policy to the lab's public address.",
         "The trade is dependence on the outside. A restart now needs the internet and AWS. With either missing, Vault stays sealed and no key I hold can open it. A new public address blocks the unseal until I update the policy, and disabling the key is the emergency brake.",
-        "With that settled, I added a login through my identity provider, Authentik, over OIDC. The role is read-only: it lists agent names, versions and owners and reads no secret value. The root token stays as the break-glass login. A public address for the login page is on hold until the tunnel can verify Vault's certificate. An automated review flagged that skipping verification was the shortcut, and I chose to wait."
+        "With that settled, I added a login through my identity provider, Authentik, over OIDC. The role is read-only: it lists agent names, versions and owners and reads no secret value. The root token stays as the break-glass login. I first held back the public address because the tunnel could not verify Vault's certificate, and an automated review flagged that skipping verification was the shortcut."
       ]
     },
     {
@@ -34,13 +34,14 @@
     {
       "heading": "Result",
       "paragraphs": [
-        "Vault opens itself after a restart with no unseal key on any machine. I signed in through the identity provider in a browser, with a role that reads no secret value. The first nightly backup after the change stopped the other containers and left Vault running: it showed more than a day of uptime while the others had about half an hour."
+        "Vault opens itself after a restart with no unseal key on any machine. I signed in through the identity provider in a browser, with a role that reads no secret value. The first nightly backup after the change stopped the other containers and left Vault running: it showed more than a day of uptime while the others had about half an hour.",
+        "Then I did the public address. On 2026-12-07 Vault went live on its own name, secrets.pdlab.dev, through a dedicated tunnel that verifies Vault's certificate and has no rule that skips verification. I chose to leave Cloudflare Access off this one name: Vault's own OIDC login, bound to one verified email, is the gate. The tunnel answers 404 for the password, app-role and GitHub logins, token creation and the administrative paths, and Vault rate limits the login. Codex escalated the change to me as a trust-boundary decision, because it widens access. It ran after the merge, with no blocking finding. On the Mac in Chrome and on my iPhone in Safari with pop-ups allowed, the sign-in works. Chrome on iOS failed in my test."
       ]
     },
     {
       "heading": "Lesson",
       "paragraphs": [
-        "Remove the secret instead of guarding it better. And test a script on the shell that will run it, not the one it was written in."
+        "Remove the secret instead of guarding it better. Test a script on the shell that will run it, not the one it was written in. And when you drop a gate, put the controls where the gate was and write down who decided."
       ]
     }
   ],
@@ -51,6 +52,8 @@
   ],
   "sources": [
     "the Vault seal configuration",
-    "the pull request reviews"
+    "the pull request reviews",
+    "petedio-iac pull request 837 and its description",
+    "the PET-947 work item comments of 2026-12-07"
   ]
 }
