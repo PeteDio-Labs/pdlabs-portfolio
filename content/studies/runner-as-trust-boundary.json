@@ -1,0 +1,72 @@
+{
+  "slug": "runner-as-trust-boundary",
+  "date": "2026-12-08",
+  "sources": [
+    "petedio-iac docs/GOTCHAS.md, the PET-407 section",
+    "petedio-iac docs/runbooks/lab-write-runner.md",
+    "petedio-iac pull request 823 and 826",
+    "the deploy-staging-249 workflow header"
+  ],
+  "title": "Running my own CI runners without handing the lab to a pull request",
+  "tag": "CI/CD",
+  "accent": "blue",
+  "summary": "Self-hosted GitHub Actions runners sit inside my network next to Vault and Proxmox. I treat each runner as a trust boundary: what may start a job there, what the job inherits, and which box holds the approved token.",
+  "stat": {
+    "value": "2",
+    "label": "kinds of runner: shared for reviewed work, one dedicated box for the job I approve"
+  },
+  "facts": [
+    {
+      "label": "Shared runners",
+      "value": "2",
+      "detail": "LXC 232 and 233, labelled for every repo in the org"
+    },
+    {
+      "label": "Dedicated runner",
+      "value": "1",
+      "detail": "runner-write-250, registered to one repo, one workflow, main only"
+    },
+    {
+      "label": "Canary",
+      "value": "2 red runs",
+      "detail": "from main and from a branch, and both must fail"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "GitHub-hosted runners are disposable and know nothing about my network. A runner inside the lab can reach Vault, Proxmox and Postgres, which is why I run my own. It also means that code which lands on the runner runs next to those systems. My infrastructure repository is public, so I had to decide who can make that happen."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "The first rule came from a work item, PET-407. A pull request job on a self-hosted runner checks out the pull request's own content, and the fork policy I had was approval for first-time contributors. One merged typo fix would turn a stranger into someone who runs code on the lab runner. So no workflow gets a pull request trigger on a self-hosted runner. Checks that read pull request code run on hosted runners with no credentials. A deploy binds its Vault role to a dispatch or a push on main and to its own workflow file.",
+        "The second rule came from a design review of the Vault apply job. The shared runners are long-lived and any repository in the org can target them. A job that runs unreviewed code can wait on the box for the next job and take what that job holds. The Vault role binding stops a wrong job from minting a token. It does not stop a wrong job from sitting where the right one will run. So the job I approve by hand got its own runner.",
+        "That runner is a container with no Docker and no sudo. It is registered to one repository, not the org. A job-started hook owned by root and set in a root-owned systemd drop-in refuses every job except a listed workflow file on main, started by a dispatch. Each added line in that list is a trust-boundary change, and the docs say so."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "I could not prove the gate from where I wrote it. GitHub documents that a workflow cannot overwrite its default variables, but I wanted evidence on the box. A canary workflow runs from main and from a branch, and both runs must end red. A canary that passes would mean the gate is open.",
+        "Two limits stay in the runbook. The runner is long-lived, not rebuilt per job, because an ephemeral runner would need an org credential on the box to register again after every job, and that risk is larger than the one it removes. And three approved jobs still run on the shared runners, because they need Docker, Ansible or an SSH certificate pinned to those addresses. Moving each is its own change.",
+        "One earlier trap was a label. A runner label that matched both the x64 runners and an arm64 Raspberry Pi sent a Docker job to a box with no route to Docker. The jobs now pin x64."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Identity checks decide who may get a credential. Runner placement decides who may sit next to it. Treat a runner as a boundary, prove the gate with a test that must fail, and write down the limits you accepted."
+      ]
+    }
+  ],
+  "skills": [
+    "GitHub Actions",
+    "Self-hosted runners",
+    "CI security",
+    "Threat modeling",
+    "Least privilege"
+  ]
+}
