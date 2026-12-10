@@ -1,0 +1,76 @@
+{
+  "slug": "the-staging-box-that-never-slept",
+  "date": "2026-12-10",
+  "sources": [
+    "the staging-power workflow runs of 2026-12-07, 2026-12-08, 2026-12-09 and 2026-12-10",
+    "petedio-iac scripts/staging-power.py and ansible/roles/backup-store/defaults/main.yml",
+    "petedio-iac pull request 867 and its description",
+    "the petedio-pm queue item mac-staging-power-clock-20261210"
+  ],
+  "title": "The staging box that never slept",
+  "tag": "Automation",
+  "accent": "yellow",
+  "summary": "A staging server was meant to shut itself down after 24 hours. It never did, because the nightly backup restarted it and reset the clock. I noticed it from a daily alert, traced it, and gave each staging site its own clock.",
+  "stat": {
+    "value": "21.5 h",
+    "label": "the longest uptime the box reached on a 24-hour limit, three days running"
+  },
+  "facts": [
+    {"label": "Nights the clock reset", "value": "3", "detail": "07:55, 07:53 and 07:50 UTC on 7, 8 and 9 December"},
+    {"label": "Limit that never fired", "value": "24 h", "detail": "measured from the container's last start"},
+    {"label": "Scheduled run gaps", "value": "6 to 12 h", "detail": "on a schedule that asks for every 5 minutes"}
+  ],
+  "skills": ["Proxmox", "Backups", "GitHub Actions", "Python", "Alerting", "Debugging"],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "I run one small container that serves two staging sites: the portfolio and the lab dashboard. It should run only while work waits on staging, and shut itself down after 24 hours.",
+        "It never shut down. The dashboard raised the same alert every day, that staging had been up too long, and each day I read it as noise until I saw that it was the same alert every day."
+      ]
+    },
+    {
+      "heading": "What I found",
+      "paragraphs": [
+        "The shutdown script measured uptime from the container's last start. A nightly backup job on the same node stops each guest to copy it, then starts it again. That restart came about 07:50 UTC every night, so the clock went back to zero before it reached 24 hours. The runs showed the reset on three nights in a row, with uptime peaking at 21.5 hours.",
+        "The other way out never opened either. The box also stops when its work is merged, but the portfolio's staging branch was six files ahead of main and the dashboard's release still held two assets, so something was always pending.",
+        "A third problem sat beside it. The schedule asks for a run every 5 minutes, but GitHub ran it every 6 to 12 hours. Any stop was late by that much."
+      ]
+    },
+    {
+      "heading": "The decision",
+      "paragraphs": [
+        "I could have made the script remember its own start time, or excluded the container from the backup. I did both, and went one step further: a clock for the box is the wrong unit. Two sites share it, and a push to one site should not keep the other on view.",
+        "So each site now has its own 24-hour clock, started by a push newer than its last marker. A site shows its build only while it has pending work and time left. Otherwise it shows a page that says nothing is staged. The box stays up while at least one site is served and stops when none is.",
+        "The container holds nothing that git does not rebuild: no secrets, no data, only builds from the staging branch and a release. That is why leaving it out of the nightly backup costs nothing."
+      ]
+    },
+    {
+      "heading": "Before and after",
+      "paragraphs": ["The same events, read by the old rule and the new one."],
+      "table": {
+        "caption": "One box, two sites, old rule and new rule",
+        "columns": ["", "Before", "After"],
+        "rows": [
+          ["Unit of the clock", "The container's last start", "Each site's own marker"],
+          ["Nightly backup", "Restarts the box and resets the clock", "Leaves the box out"],
+          ["Push to one site", "Brings up both and shares one clock", "Starts that site's clock alone"],
+          ["Clock runs out", "Never reached", "The site returns to its placeholder; the box stops when none is served"],
+          ["Adding a site", "Code changes in the script and on the node", "One entry in a shared site list"]
+        ]
+      }
+    },
+    {
+      "heading": "Result",
+      "paragraphs": [
+        "The change is in review as petedio-iac pull request 867, with 35 offline checks on the decision logic and 14 on the node script. I have not applied it to the live box. This section is a draft until the first night after it lands shows the box stopped."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "A repeated alert is a report, not noise. Before you trust a limit, ask what else can reset the thing it measures. And when two things share a resource, give each its own clock."
+      ]
+    }
+  ]
+}
