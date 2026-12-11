@@ -1,0 +1,74 @@
+{
+  "slug": "agentic-sdlc-human-on-the-loop",
+  "date": "2026-12-11",
+  "title": "An agentic SDLC with a human on the loop",
+  "tag": "Agentic SDLC",
+  "accent": "blue",
+  "summary": "One coordinator starts one agent thread per work item. A queue in git carries tracker writes, a gate merges clean reviews, and I step in only at taps and browser work.",
+  "stat": {
+    "value": "On the loop",
+    "label": "I approve at gates, not at every step"
+  },
+  "facts": [
+    {
+      "label": "Unit of work",
+      "value": "1 item, 1 thread",
+      "detail": "a coordinator starts a cloud thread per tracker item"
+    },
+    {
+      "label": "Merge tiers",
+      "value": "3",
+      "detail": "prose, code that runs nothing on merge, everything else"
+    },
+    {
+      "label": "Host steps",
+      "value": "Shrinking",
+      "detail": "a rule since 2026-12-11 says avoid them unless the work needs a browser"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "Coding agents write most of the changes to my homelab and its AWS-shaped platform. Approving each step by hand made me the bottleneck. Approving nothing would let an agent mark its own work as done. The research name for the middle path is an agentic software development life cycle: an orchestrator coordinates specialized agents while a human supervises at intent, review and approval gates. Red Hat calls the stance being on the loop instead of in it."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "A coordinator session reads my requests and starts one thread per work item. Each thread plans on the item, builds on a short-lived branch, opens the pull request and keeps the item current with one comment per piece of work.",
+        "Threads never call the tracker. They commit one file to a queue in git, and one job applies the writes at a pace the API accepts. Reads come from a mirror in the same repo. This is a rate limit solved with a queue, and it also leaves an audit trail in git.",
+        "A merge gate grades each pull request by the files it touches. Tier 0 is prose, tier 1 is code that runs nothing on merge, and tier 2 is everything else. A clean review lets the merger merge without asking me, and the merger tells me in one line afterward. The gate reads facts GitHub reports. No model decides a merge, and a push voids the review of the old head.",
+        "Work that only a LAN host can do goes through a comment on the work item. The thread writes a host-step comment, I say one sentence, and a host session runs it and posts the result. A rule I set on 2026-12-11 says to avoid host steps unless the work needs a browser, and every step must say what I could build to remove it.",
+        "Planning is moving from weekly cycles to a ranked next-up queue. It is a Kanban pull system: items wait in a ranked list, and a thread pulls the top ones when capacity opens. The queue asks me for a refill when it runs low. Until it ships, the pickup routine still reads the weekly cycle."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "The failure I fight most is a green check over work that never happened: a job that could not log in, could not reach its target, or checked nothing, and reported success. Every status job I touch exits non-zero on failure and prints what it examined, so zero found after reading forty items does not look like zero found because the query returned nothing.",
+        "The Codex reviewer ran out of quota in December. The merge desk still accepts only Codex, so the Open PR list thread runs an independent Claude review and merges instead. I wrote down that the change may not be permanent."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Put the human at the gates that matter and make every other path prove itself. Name the control, then test that it can fail."
+      ]
+    }
+  ],
+  "skills": [
+    "Agentic SDLC",
+    "Human-in-the-loop design",
+    "GitOps",
+    "Kanban and WIP limits",
+    "Platform engineering",
+    "Policy as code"
+  ],
+  "sources": [
+    "petedio-vault Claude/working-agreement.md, sections 1, 5, 9 and 10",
+    "docs.pdlab.dev Workflows pages: work intake, Plane desk, merge desk, host steps",
+    "Red Hat, Building the future: core concepts of agentic SDLC",
+    "arXiv 2604.26275, Agentic AI in the Software Development Lifecycle"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "slug": "lab-runner-keyless-and-short-lived",
+  "date": "2026-12-11",
+  "title": "A lab runner with no stored keys and a 30-minute certificate",
+  "tag": "CI/CD",
+  "accent": "violet",
+  "summary": "Self-hosted runners trade GitHub identity for Vault roles, then sign a 30-minute SSH certificate for one deploy. Reads run free, and writes wait for my tap.",
+  "stat": {
+    "value": "30 min",
+    "label": "lifetime of the SSH certificate a deploy gets"
+  },
+  "facts": [
+    {
+      "label": "Runners",
+      "value": "3",
+      "detail": "two shared runners and one dedicated runner for the approved Vault config apply"
+    },
+    {
+      "label": "Free actions",
+      "value": "Reads",
+      "detail": "verify, probe, updates and playbook checks run with no tap"
+    },
+    {
+      "label": "Gated actions",
+      "value": "Writes",
+      "detail": "a playbook apply waits on the lab-write environment, which only I approve"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "Agents and pipelines need to reach my lab: Vault, Proxmox and the hosts behind them. A static SSH key or a stored token on a runner would be a standing way in. I wanted access that exists only while one approved job runs."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "A self-hosted GitHub runner sits inside the network. A workflow, lab-action, runs one allowlisted action per dispatch. Reads run without approval. A playbook apply waits on a GitHub environment that only I can approve, and I tap it on the GitHub site.",
+        "The workflow holds no stored credential. It presents GitHub's signed OIDC token to Vault, and Vault checks claims such as the workflow file, the event and the environment before it issues a role. This is workload identity federation, the same keyless pattern the cloud providers document for GitHub Actions. The roles for the Vault config apply, the key manager and the AWS apply bind the environment claim, so a job that was not approved cannot mint them. The playbook apply also waits on the environment, but it mints the same read role as a check, so the guard allowlist and my tap protect it.",
+        "A deploy then asks Vault's SSH certificate authority to sign a fresh certificate that lasts 30 minutes and names one principal. The hosts trust the authority, so there is no key to leave behind. Revocation is by short lifetime. The mount caps every role at one hour, and the deploy roles cap at 30 minutes.",
+        "A guard reads each playbook before it can join the allowlist. A new playbook needs an entry in the allowlist file and must pass the guard.",
+        "The dedicated runner is registered to one repository and refuses every job except a listed workflow on main. A canary workflow must fail from main and from a branch to prove the gate is shut."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "A playbook check skips command and shell tasks, so a clean check proves less than a clean apply. The allowlist file says so, and the skipped count is part of what I read.",
+        "Two limits stay on the page. The dedicated runner is long-lived, because an ephemeral one would need an org credential on the box to register again. Three approved jobs, the key manager, the playbook apply and the AWS apply, still run on the shared runners.",
+        "Next I plan a protected apply with its own environment, a short-lived admin role and a watch on Vault's audit log. Those are planned, not built. Changes to the Vault admin role still go through the Mac."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Bind identity to the workflow and the approval, make credentials expire by default, and treat the runner's location as part of the boundary. OWASP's warning applies: federation does not make a compromised job trustworthy, so keep pull request code off these runners."
+      ]
+    }
+  ],
+  "skills": [
+    "Workload identity federation",
+    "Just-in-time access",
+    "Short-lived SSH certificates",
+    "Vault",
+    "Self-hosted runners",
+    "Policy as code",
+    "Least privilege"
+  ],
+  "sources": [
+    "petedio-iac docs/runbooks/lab-write-runner.md and fewer-mac-steps.md",
+    "petedio-iac scripts/ci-deploy.py and the Vault SSH CA config",
+    "OWASP Workload Identity Federation Cheat Sheet",
+    "HashiCorp Vault signed SSH certificates documentation"
+  ]
+}
