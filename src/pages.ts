@@ -268,7 +268,7 @@ export function aboutPage(): Page {
 }
 
 /** The case-study index. The list is a Preact component (WorkIndex in app.tsx), so there is no string body. */
-export const workDescription = () => `${studies.length} case studies on building systems with AI: agents, merge gates, short-lived access, local models and disaster recovery. Sort by date or filter by topic.`;
+export const workDescription = () => `${studies.length} case studies on building systems with AI: agentic SDLC, GitOps merge gates, workload identity, short-lived SSH certificates, local models and disaster recovery. Sort by date or filter by topic.`;
 export const workPage = (): Page => ({ path: '/work.html', title: 'Case studies', current: 'Work', kind: 'work', description: workDescription(), body: '' });
 
 /** An id from a heading: lower case, hyphens between runs of letters and digits. */
