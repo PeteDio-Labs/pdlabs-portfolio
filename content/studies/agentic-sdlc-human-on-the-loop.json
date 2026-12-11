@@ -6,7 +6,7 @@
   "accent": "blue",
   "summary": "One coordinator starts one agent thread per work item. A queue in git carries tracker writes, a gate merges clean reviews, and I step in only at taps and browser work.",
   "stat": {
-    "value": "On the loop",
+    "value": "Human on the loop",
     "label": "I approve at gates, not at every step"
   },
   "facts": [
