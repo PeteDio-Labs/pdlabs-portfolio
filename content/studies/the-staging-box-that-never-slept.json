@@ -9,10 +9,10 @@
   "title": "The staging box that never slept",
   "tag": "Automation",
   "accent": "yellow",
-  "summary": "A staging server was meant to shut itself down after 24 hours. It never did, because the nightly backup restarted it and reset the clock. A daily alert gave it away, and the proposed fix gives each staging site its own clock.",
+  "summary": "A staging server was meant to shut itself down after 24 hours. It never did, because the nightly backup restarted it and reset the clock. A daily alert gave it away, and giving each staging site its own clock stopped the reset.",
   "stat": {
-    "value": "21.5 h",
-    "label": "the longest uptime the box reached on a 24-hour limit, three days running"
+    "value": "2 nights",
+    "label": "the backup window passed without resetting a clock, after three nights of resets"
   },
   "facts": [
     {
@@ -58,7 +58,7 @@
     {
       "heading": "The decision",
       "paragraphs": [
-        "I could make the script remember its own start time, or exclude the container from the backup. The proposed change does both, and goes one step further: a clock for the box is the wrong unit. Two sites share the box, and a push to one site should not keep the other on view.",
+        "I could make the script remember its own start time, or exclude the container from the backup. The change does both, and goes one step further: a clock for the box is the wrong unit. Two sites share the box, and a push to one site should not keep the other on view.",
         "Under the change, each site has its own 24-hour clock, started by a push newer than its last marker. A site shows its build only while it has pending work and time left. Otherwise it shows a page that says nothing is staged. The box stays up while one site is served and stops when none is.",
         "The container holds nothing that git does not rebuild: no secrets, no data, only builds from the staging branch and a release. Leaving it out of the nightly backup costs nothing."
       ]
@@ -73,7 +73,7 @@
         "columns": [
           "",
           "Before",
-          "After the change"
+          "After"
         ],
         "rows": [
           [
@@ -107,7 +107,9 @@
     {
       "heading": "Result",
       "paragraphs": [
-        "The change is in review as pull request 867 in the lab's infrastructure repository, with 35 offline checks on the decision logic and 14 on the node script. It is not applied to the live box yet. Results follow once the box has been seen stopping on its own clock."
+        "The change shipped in pull request 867 in the lab's infrastructure repository, with 35 offline checks on the decision logic and 14 on the node script. I applied it on 10 December, and the box has run under it since.",
+        "Three results are observed. The nightly backup window passed on two nights without resetting a clock. The portfolio site went back to its placeholder when its 24 hours ended. And a push to the dashboard started a fresh clock for the dashboard alone, while the portfolio's clock kept running.",
+        "One result is not observed: the box stopping once no site is served. A site has always had time left, because pushes keep arriving. I will add that result when I see the box stop."
       ]
     },
     {
