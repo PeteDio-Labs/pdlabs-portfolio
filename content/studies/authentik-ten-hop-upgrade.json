@@ -1,0 +1,78 @@
+{
+  "slug": "authentik-ten-hop-upgrade",
+  "date": "2026-12-08",
+  "sources": [
+    "petedio-iac pull requests 839, 840, 841, 842, 843, 844 and 845 and their descriptions",
+    "the PET-932 work item comments of 2026-12-08, including the host journal read",
+    "lab-action run 48019757163"
+  ],
+  "title": "Upgrading my identity provider across ten releases, with a dump before every hop",
+  "tag": "Operations",
+  "accent": "violet",
+  "summary": "Authentik refuses to skip a release line and cannot downgrade, and mine was ten lines behind. I taught the host to walk the path one hop at a time, dumping the database before each hop and putting it back on failure, then moved the lab standby to match.",
+  "stat": {
+    "value": "10",
+    "label": "hops in about 40 minutes, from 2024.12.5 to 2026.11.0, none failed"
+  },
+  "facts": [
+    {
+      "label": "Hops",
+      "value": "10",
+      "detail": "one release line each, newest patch of every line"
+    },
+    {
+      "label": "Database dump",
+      "value": "Before every hop",
+      "detail": "6.4 to 7.4 MB each"
+    },
+    {
+      "label": "Sign-in downtime",
+      "value": "A few minutes",
+      "detail": "per hop, up between hops"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "My sign-in runs on AWS, with a lab copy as a standby. The AWS copy was on 2024.12.5 and the newest release was 2026.11.0. Authentik will not skip a release line, and it cannot go back. Ten hops separated me from the target, and every hop migrates the database. A bad hop on the only serving copy locks me out of everything that signs in through it."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "I split the work into a walk and a path. The first change gave the host the ability to walk a path and changed no version. On each sync run that finds the running version short of the target, the host takes one hop. It pulls the next image while the old version serves, stops the server and worker, dumps the database to its state folder and to a backup folder, starts the next version and waits up to 15 minutes for it to be healthy. It refuses a downgrade, a path that does not end at the target and a copy from the lab between versions. The compose file is rendered from a template with the tag that runs, so a hand-run command can never jump the database ahead.",
+        "A review of that first change found a gap: a failed dump, or any failure after the stop, left no marker, so the next run would stop sign-in again every two minutes. The second change wrote an upgrade-blocked marker before the stop and removed it only after a hop succeeded. It also added an in-flight marker for the moment a new version may be migrating, so a run that finds it after a reboot restores the dump from before the hop and the old version never opens a half-migrated database. One function does the put-back for both paths.",
+        "A third change set the target and the ten-hop path, the newest patch of each line read from the upstream tags that day. Merging it started nothing. The walk began when the apply job ran, after my tap."
+      ]
+    },
+    {
+      "heading": "The walk",
+      "paragraphs": [
+        "The walk ran on 2026-12-08 from about 1:01 AM to 1:41 AM Eastern. The host's journal records each hop with its dump and a healthy server and worker. Sign-in was down for a few minutes during each hop and up in between. The put-back path did not run, because no hop failed. Its only live proof is a test script with 35 checks across 16 cases, so I state that as tested and not as seen.",
+        "Afterward I moved the lab standby to the same version. A standby role sets the image tags on the server, worker and LDAP outpost, adds a media mount, pulls the images and recreates only the outpost, because the standby restores a database that AWS already migrated. The desk's review found a flaw: if the pull failed after the edit, the file said the new version while the old container kept running, and the next check read matches. A follow-up counted the running container as well. The AWS host dumps its database at 2:30 AM and the standby restores at 3:15 AM, both after the upgrade finished at 1:44 AM. A read-only check at 4:33 AM read state standby, holding the 2026-12-08 backup. The thread that ran the upgrade reports that the standby restored that night's backup, written by 2026.11.0, and that both sides match. I read the standby state myself and took the version from that report."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "The first apply stopped at the plan. The version change deleted one unused object from the config bucket, and the apply job refuses any delete, by design. A removal block cannot name one instance of a repeated resource, so I kept the object instead, and the plan showed no deletes.",
+        "A report said the account's policy blocked the remote-command service for the host. It had probed the wrong region. In the region the host runs in, the reads worked. Before I knew that, I had built a way for the host to write a report about itself to its bucket, which was not wasted but was built on the wrong finding. The wrong report also held the upgrade for a while.",
+        "Memory on the host read 582 MB against a 600 MB check, a narrow miss that I noted instead of treating as a stop. I have not yet run the rollback drill on the new version."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "When a tool cannot skip steps, build the walker before the path, and have it stop in a state you can read. Write the failure marker before you take the risk. And check a report about a blocked capability against the region and the account it ran in before you design around it."
+      ]
+    }
+  ],
+  "skills": [
+    "Upgrade planning",
+    "Database migrations",
+    "Runbooks",
+    "Risk management",
+    "Identity infrastructure"
+  ]
+}
