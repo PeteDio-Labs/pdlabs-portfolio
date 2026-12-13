@@ -11,8 +11,8 @@
   "accent": "yellow",
   "summary": "A staging server was meant to shut itself down after 24 hours. It never did, because the nightly backup restarted it and reset the clock. A daily alert gave it away, and giving each staging site its own clock stopped the reset.",
   "stat": {
-    "value": "2 nights",
-    "label": "the backup window passed without resetting a clock, after three nights of resets"
+    "value": "Stopped",
+    "label": "the box shut down after both clocks ran out, once a bug in my first fix was removed"
   },
   "facts": [
     {
@@ -107,9 +107,10 @@
     {
       "heading": "Result",
       "paragraphs": [
-        "The change shipped in pull request 867 in the lab's infrastructure repository, with 35 offline checks on the decision logic and 14 on the node script. I applied it on 10 December, and the box has run under it since.",
-        "Three results are observed. The nightly backup window passed on two nights without resetting a clock. The portfolio site went back to its placeholder when its 24 hours ended. And a push to the dashboard started a fresh clock for the dashboard alone, while the portfolio's clock kept running.",
-        "One result is not observed: the box stopping once no site is served. A site has always had time left, because pushes keep arriving. I will add that result when I see the box stop."
+        "The change shipped in pull request 867 in the lab's infrastructure repository, with 35 offline checks on the decision logic and 14 on the node script. I applied it on 10 December.",
+        "Four results are observed. The nightly backup window passed on two nights without resetting a clock. The portfolio site went back to its placeholder when its 24 hours ended. A push to the dashboard started a fresh clock for the dashboard alone. And on 13 December the box stopped on the first run after both clocks had ended.",
+        "It did not stop on the first try. The sync copies commits from main into staging, and my code counted them as pushes. So an unrelated merge to main restarted the portfolio's clock. Pull request 904 skips commits that are already on main.",
+        "The stop also came late. A scheduled run had not fired since the morning, so I triggered a run by hand about six hours after the clocks ended."
       ]
     },
     {
