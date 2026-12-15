@@ -51,6 +51,9 @@ export const analytics = analyticsToken;
 /** "Oct 2026": the month is enough, and it does not promise a precision the dates do not have. */
 export const month = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
 
+/** "Dec 15, 2026" in Eastern time, the day Pedro sees: the table stores UTC. */
+export const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+
 /** A case-study card. The data attributes let the /work sort script order and filter without re-reading the page. */
 export const studyCard = (s: CaseStudy, i: number, label = '', h: 'h2' | 'h3' = 'h3', figureWidth = 280) => `
       <article class="toon-card toon-pop relative flex flex-col" data-study data-date="${s.date}" data-tag="${esc(s.tag)}" data-title="${esc(s.title)}" style="--toon-shadow:${HEX[s.accent]}; animation-delay:${120 * i}ms">
@@ -376,7 +379,7 @@ function studyBody(s: CaseStudy): string {
       <a class="toon-link inline-flex min-h-[44px] items-center" href="/work.html">All case studies</a>
       <header class="mt-s6 grid gap-s8 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-end lg:gap-x-12">
         <div class="min-w-0">
-          <p class="m-0 flex flex-wrap items-center gap-s2"><span class="toon-badge ${BADGE[s.accent]}">${esc(s.tag)}</span><time class="text-footnote" datetime="${s.date}">${month(s.date)}</time></p>
+          <p class="m-0 flex flex-wrap items-center gap-s2"><span class="toon-badge ${BADGE[s.accent]}">${esc(s.tag)}</span><time class="text-footnote" datetime="${s.date}">${month(s.date)}</time>${s.updated ? `<span class="text-footnote" aria-hidden="true">·</span><span class="text-footnote">Last updated <time datetime="${s.updated}">${day(s.updated)}</time></span>` : ''}</p>
           <h1 class="mt-s4 leading-none">${letters(s.title, s.accent, { flat: true, cls: 'text-display2 leading-[1.05]' })}</h1>
           <p class="mt-s4 max-w-[60ch] text-title3">${md(s.summary)}</p>
         </div>

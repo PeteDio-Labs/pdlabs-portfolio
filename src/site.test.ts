@@ -688,3 +688,10 @@ test('each role page lists its studies and sets its cover letter', () => {
   }
   expect(home()).toContain('data-role-cover="data-platform"');
 });
+
+test('a study page prints its last-updated date in Eastern time, and only when the table gave one', () => {
+  const s = studies[0]!;
+  const html = studyPage({ ...s, updated: "2026-12-16T03:30:00.000Z" }).body;
+  expect(html).toContain('Last updated <time datetime="2026-12-16T03:30:00.000Z">Dec 15, 2026</time>');
+  expect(studyPage({ ...s, updated: undefined }).body).not.toContain('Last updated');
+});
