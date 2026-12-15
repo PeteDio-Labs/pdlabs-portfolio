@@ -36,7 +36,7 @@ It also writes a read-only JSON API: `/api/studies.json` lists the studies and `
 
 ## Last updated
 
-Each study page prints "Last updated" from a DynamoDB table (`petedio-portfolio-studies`, in `petedio-iac`, `environments/portfolio`). Before the build, `deploy.yml` runs `scripts/studies-table.ts`. It writes a row for each study whose content hash changed, deletes rows for removed studies and writes `.cache/updated.json`, which `src/content.ts` reads. A row's `modified` changes only when the study's content changes. The deploy sets `REQUIRE_UPDATED`, so a build with a missing date fails. Local and PR builds have no cache file and omit the line. The deploy needs the `STUDIES_TABLE` repository variable. A later Lambda behind `/api/*` can read the same table.
+Each study page prints "Last updated" from a DynamoDB table (`petedio-portfolio-studies`, in `petedio-iac`, `environments/portfolio`). Before the build, `deploy.yml` runs `scripts/studies-table.ts`. It writes a row for each study whose content hash changed, deletes rows for removed studies and writes `.cache/updated.json`, which `src/content.ts` reads. A row's `modified` changes only when the study's content changes. The deploy sets `REQUIRE_UPDATED`, so a build with a missing date fails. Local and PR builds have no cache file and omit the line. The deploy defaults the table name and reads `STUDIES_TABLE` only to override it. A later Lambda behind `/api/*` can read the same table.
 
 ## How routing works
 
