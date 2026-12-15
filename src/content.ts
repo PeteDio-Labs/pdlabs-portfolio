@@ -55,15 +55,27 @@ export const fit: Record<string, string> = JSON.parse(readFileSync(`${import.met
 
 const dir = `${import.meta.dir}/../content/studies`;
 
+/** Last-edit timestamps written by scripts/studies-table.ts. A missing file means the table was not read, and the pages omit the line. */
+const cacheFile = `${import.meta.dir}/../.cache/updated.json`;
+const updated: Record<string, string> = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : {};
+
 /** Every study, newest first. Ties break on slug so the order never depends on the file system. */
 export const studies: CaseStudy[] = readdirSync(dir)
   .filter((f) => f.endsWith('.json'))
   .map((f) => check(f, JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'))))
+  .map((s) => (updated[s.slug] && !Number.isNaN(Date.parse(updated[s.slug]!)) ? { ...s, updated: updated[s.slug] } : s))
   .sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 
 for (const k of Object.keys(fit)) if (!studies.some((s) => s.slug === k)) throw new Error(`content/fit.json: no study with slug "${k}"`);
 if (new Set(studies.map((s) => s.slug)).size !== studies.length) throw new Error('content/studies: duplicate slug');
 if (studies.filter((s) => s.featured).length > 1) throw new Error('content/studies: more than one featured study');
+
+// A deploy sets REQUIRE_UPDATED so a build that could not read the table fails, not ships with no date.
+if (process.env.REQUIRE_UPDATED) {
+  const missing = studies.filter((s) => !s.updated).map((s) => s.slug);
+  if (missing.length) throw new Error(`REQUIRE_UPDATED is set but ${missing.length} studies have no updated date: ${missing.join(', ')}`);
+  console.log(`last updated: read ${studies.length} dates from the case-study table`);
+}
 
 const derived = derive(studies);
 export const featured: CaseStudy = derived.featured;

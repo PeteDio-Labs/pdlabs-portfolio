@@ -40,6 +40,8 @@ export interface CaseStudy {
   slug: string;
   /** ISO date (YYYY-MM-DD) the work finished. Drives the sort order. */
   date: string;
+  /** ISO timestamp of the study's last edit, from the case-study table's `modified`. Absent when the table was not read. */
+  updated?: string;
   /** The home page leads with the featured study. */
   featured?: boolean;
   /** Where the facts came from. Never rendered. */
