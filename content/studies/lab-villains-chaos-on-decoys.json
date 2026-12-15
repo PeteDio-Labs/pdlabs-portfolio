@@ -1,0 +1,114 @@
+{
+  "slug": "lab-villains-chaos-on-decoys",
+  "date": "2026-12-14",
+  "sources": [
+    "the lab's infrastructure repository, pull requests 872, 909, 911 and 912 and their descriptions",
+    "the lab-action workflow runs of 14 and 15 December 2026",
+    "the uptime monitor's history for the decoy monitors"
+  ],
+  "title": "Lab Villains: chaos tests on decoys",
+  "tag": "Reliability",
+  "accent": "red",
+  "summary": "I wanted a way to break my lab on purpose without risking anything real. Strikes run only against decoy containers, behind a kill switch and a tap. The first strike broke something and my monitor never noticed. That gap was the point.",
+  "stat": {
+    "value": "1 miss, then caught",
+    "label": "the first strike went unseen by the monitor; after one fix, every later strike was caught or scored"
+  },
+  "facts": [
+    {
+      "label": "Decoys under test",
+      "value": "8",
+      "detail": "each watched by its own monitor, plus a gateway that is never a target"
+    },
+    {
+      "label": "Strike hold",
+      "value": "5 min",
+      "detail": "then the undo runs"
+    },
+    {
+      "label": "Cancel to back up",
+      "value": "56 s",
+      "detail": "a strike cancelled mid-hold, undone by the workflow"
+    }
+  ],
+  "skills": [
+    "Chaos engineering",
+    "Monitoring",
+    "GitHub Actions",
+    "Proxmox",
+    "systemd",
+    "Debugging"
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "A monitor you have never seen fail is a guess. My lab has uptime monitors and alerts, but I had no test that proved they would notice a failure. I wanted to break things on purpose and see what the monitors said.",
+        "Breaking real services is the wrong way to learn that. So the rule was: the test must not be able to reach anything I would miss."
+      ]
+    },
+    {
+      "heading": "The design",
+      "paragraphs": [
+        "The targets are decoys: throwaway containers on their own network, behind one gateway container. The gateway is never a target. Each decoy has its own monitor, so a strike has a clear place to show up.",
+        "Four guards keep a strike inside the fence. The play checks that the target's hostname and network match a decoy. A denylist names the services that are never targets, such as the secrets store and the login service. A kill switch, a repository variable that reads as off when missing, stops every strike. And a strike holds for five minutes and then undoes itself, with a dead-man timer on the node as the backstop for a run that dies.",
+        "The strike runs from a GitHub Actions workflow. A check job runs first and prints what it would pick without touching anything. The strike job then waits for my approval. The villains are named: Joker is the chaos run on one decoy, and a second villain, Thanos, also strikes decoys."
+      ]
+    },
+    {
+      "heading": "The first strike missed",
+      "paragraphs": [
+        "On 14 December at 8:23 PM ET the first strike stopped the SSH service on one decoy. The undo ran cleanly after five minutes. The monitor on that decoy never went red.",
+        "Nothing in the strike had failed, so I read the gap as a finding about my monitoring, not about the strike. I added a read-only probe to the lab's probe action (pull request 911) that reports the service, its socket and whether the monitor's path can reach the port.",
+        "The probe showed the cause. The decoys run a Debian release that starts SSH through socket activation. Stopping the service only removed the process. The socket kept listening on port 22, and systemd started SSH again on the next connection, which opened the port again. The port never closed."
+      ]
+    },
+    {
+      "heading": "The fix and the rerun",
+      "paragraphs": [
+        "The fault now stops the socket first, then the service, and the undo starts both again in a single step with a retry (pull request 912). A review of that change by an independent Claude found nothing blocking, and noted that the stub tests model the two units as separate switches, so they could not prove the interaction. Only a live strike could.",
+        "At 8:47 PM ET I ran a second strike on a different decoy. The monitor caught it. The undo ran at about 8:52 PM, and the monitor read the decoy as up again 8 seconds later."
+      ]
+    },
+    {
+      "heading": "The other tests",
+      "paragraphs": [
+        "The same night I ran the gaps I had listed as unproven. Each ran through the same workflow, with my tap.",
+        "Thanos, the second villain, stopped two decoys at once. The monitor caught both, and both came back up.",
+        "The restart fault rebooted a decoy cleanly, but the decoy came back within seconds, faster than the monitor's 20-second check. The monitor could not see it. So I score a restart by the container's uptime, not by the monitor.",
+        "For the cancel test I cancelled a strike about a minute into its hold. The job stopped the strike and ran the undo, and the decoy was back up 56 seconds later, with all 40 monitors up."
+      ],
+      "table": {
+        "caption": "Round 1 results",
+        "columns": [
+          "Test",
+          "Result"
+        ],
+        "rows": [
+          [
+            "Joker, stop-SSH fault",
+            "Missed on the first run; caught after the fix, undone, back up"
+          ],
+          [
+            "Thanos, two decoys",
+            "Caught on both, both back up"
+          ],
+          [
+            "Restart fault",
+            "Ran clean; too fast for the monitor, so scored by uptime"
+          ],
+          [
+            "Cancel mid-hold",
+            "Undo ran; decoy back in 56 seconds"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "A passing strike proves nothing until the monitor reacts. The first run finished and undid itself as designed, yet the monitor never reacted. The second thing to check after a service stops is whether the thing watching it can tell."
+      ]
+    }
+  ]
+}
