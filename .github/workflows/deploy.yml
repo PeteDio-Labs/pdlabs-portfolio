@@ -55,7 +55,7 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          STUDIES_TABLE: ${{ vars.STUDIES_TABLE }}
+          STUDIES_TABLE: ${{ vars.STUDIES_TABLE || 'petedio-portfolio-studies' }}
         run: bun run scripts/studies-table.ts
       # The Web Analytics beacon token ships in the page HTML, so it is a repo variable, not a secret.
       # When the variable is unset, build.ts warns and builds without analytics.
