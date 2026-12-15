@@ -34,6 +34,10 @@ The landing page shows the hero, the proof strip, the featured study and the new
 The build also writes `studies.json`, the same list without the bodies.
 It also writes a read-only JSON API: `/api/studies.json` lists the studies and `/api/studies/<slug>.json` returns one study with its sections. CloudFront sends `Access-Control-Allow-Origin: *` on `/api/*` only.
 
+## Last updated
+
+Each study page prints "Last updated" from a DynamoDB table (`petedio-portfolio-studies`, in `petedio-iac`, `environments/portfolio`). Before the build, `deploy.yml` runs `scripts/studies-table.ts`. It writes a row for each study whose content hash changed, deletes rows for removed studies and writes `.cache/updated.json`, which `src/content.ts` reads. A row's `modified` changes only when the study's content changes. The deploy sets `REQUIRE_UPDATED`, so a build with a missing date fails. Local and PR builds have no cache file and omit the line. The deploy needs the `STUDIES_TABLE` repository variable. A later Lambda behind `/api/*` can read the same table.
+
 ## How routing works
 
 Every route is also a real file, so a deep link, a refresh and a crawler get the page with no script and no CloudFront rewrite. The app hydrates that markup, then handles clicks on internal links itself with the History API. A missing path gets `404.html` with a 404 status, and the app shows the 404 card. `/about` and `/work/<slug>` work too, because CloudFront already maps an extensionless path to its `.html` file, and the router accepts both.
