@@ -41,6 +41,18 @@ const legendList = (rows: [string, string, string][]) =>
   `<ul class="m-0 grid list-none gap-s2 p-0">${rows.map(([c, name, what]) => `<li class="m-0 flex items-baseline gap-s3"><span aria-hidden="true" class="inline-block h-[14px] w-[14px] shrink-0 translate-y-[2px] border-2 border-toon-ink" style="background:${c}"></span><span><strong>${esc(name)}</strong>: ${esc(what)}</span></li>`).join('')}</ul>`;
 
 /** The adventure page: six chapters, one per layer. The text version is the whole page. The 3D model is an extra on top of it. */
+
+/** The room buttons: each enters its room, and carries the case study its card links to. */
+const ROOM_PICKS: [string, string, string | null][] = [['hardware', 'Hardware', 'rack-loss-recovery'], ['platform', 'Platform', 'fleet-patching'], ['data', 'Data', 'deciding-what-to-stop-running'], ['identity', 'Identity and edge', 'authentik-on-aws-with-a-way-back'], ['delivery', 'Delivery', 'lab-runner-keyless-and-short-lived'], ['observability', 'Observability', null], ['change', 'Change', 'agent-merge-gate']];
+function roomPicks(): string {
+  const btns = ROOM_PICKS.map(([id, label, slug]) => {
+    const s = slug ? studies.find((x) => x.slug === slug) : undefined;
+    if (slug && !s) throw new Error(`adventure: room "${label}" links the case study "${slug}", and content/studies has none`);
+    return `<button type="button" data-room-pick="${id}"${s ? ` data-study-href="/work/${s.slug}.html" data-study-title="${esc(s.title)}"` : ''} class="toon-btn inline-flex min-h-[44px] items-center">${label}</button>`;
+  }).join('');
+  return `<div role="group" aria-label="Rooms" class="flex flex-wrap gap-s2">${btns}</div>`;
+}
+
 export function adventurePage(assets: AdventureAssets | null = null): Page {
   return {
     path: '/adventure.html',
@@ -77,13 +89,14 @@ export function adventurePage(assets: AdventureAssets | null = null): Page {
     <article class="py-s8">
       <h1 class="mt-0 leading-none">${letters('The lab, by layer', 'blue', { cls: 'text-display2' })}</h1>
       <p class="max-w-[60ch]">My homelab is six layers high. Each chapter is one layer, what it does, and a case study that shows it working. The scene shows roles and counts only, so no name, address or port of the real lab is in it.</p>
+      <p class="mt-s4"><button type="button" data-room-open class="toon-btn inline-flex min-h-[44px] items-center">Enter the 3D world</button></p>
       ${view}
       ${assets ? `<section class="toon-panel mt-s8" aria-labelledby="room-h">
-        <h2 id="room-h" class="mb-s3 mt-0 text-title2 font-bold">Walk the Data room</h2>
-        <p>One room, built live. Tap the floor to walk, tap a part to read what it does.</p>
-        <button type="button" data-room-go class="toon-btn inline-flex min-h-[44px] items-center">Enter the room</button>
-        <div data-room hidden style="position:relative;width:100%;height:min(62vh,500px);margin-top:12px;border:3px solid currentColor;border-radius:14px;overflow:hidden"></div>
-        <h3 class="mb-s2 mt-s4 text-title3 font-bold">What is in the room</h3>
+        <h2 id="room-h" class="mb-s3 mt-0 text-title2 font-bold">Walk the lab, room by room</h2>
+        <p>The 3D world opens full screen: a lobby with seven doors, then one room per layer. Tap the floor to walk, tap a part to read what it does. This page is the text version.</p>
+        ${roomPicks()}
+        <div data-room hidden style="position:fixed;inset:0;z-index:60;background:#0a2a33;overflow:hidden"></div>
+        <h3 class="mb-s2 mt-s4 text-title3 font-bold">What is in the Data room</h3>
         <ul><li><strong>Databases:</strong> where the lab keeps its records, backed up every night.</li><li><strong>Object storage:</strong> files and archives.</li><li><strong>GPU worker:</strong> runs the model jobs, at night only.</li><li><strong>Backups:</strong> copies kept off the main machines.</li><li><strong>Server rack:</strong> a machine that runs lab services.</li><li><strong>Edge:</strong> where traffic enters the lab.</li></ul>
       </section>
       <section class="toon-panel mt-s8" aria-labelledby="legend-h">
