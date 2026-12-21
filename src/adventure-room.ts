@@ -1,0 +1,90 @@
+// The walkable Data room on /adventure. It loads only when a reader presses Enter, as its own chunk with three.js.
+// Roles only: every label and card names a role, never a real host, address or port.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+type Info = [string, string];
+export const ROOM_PARTS: Record<string, Info> = {
+  'database-drums': ['Databases', 'Where the lab keeps its records. Backed up every night.'],
+  'object-crate': ['Object storage', 'Files and archives, stored as crates.'],
+  'gpu-tower': ['GPU worker', 'Runs the model jobs, at night only.'],
+  'backup-shelf': ['Backups', 'Copies kept off the main machines.'],
+  'rack-server': ['Server rack', 'A machine that runs lab services.'],
+  'edge-router': ['Edge', 'Where traffic enters the lab.'],
+};
+const LABELS: [string, number, number, number][] = [
+  ['Databases', -2.4, 2.4, -2.7], ['Object storage', -3.4, 1.5, 1.9], ['GPU worker', 3.4, 2.8, -2.4], ['Backups', 0, 3.1, -3.6], ['Server rack', -4.2, 3.1, -.2], ['Edge', 4.1, 1.6, .8],
+];
+
+export async function mountRoom(host: HTMLElement) {
+  host.setAttribute('role', 'group'); host.setAttribute('aria-label', 'The Data room, a 3D scene. The parts are listed as text below.'); host.tabIndex = -1;
+  const W = () => host.clientWidth, H = () => host.clientHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const cv = renderer.domElement; cv.style.cssText = 'display:block;width:100%;height:100%;touch-action:manipulation'; cv.setAttribute('aria-hidden', 'true');
+  host.appendChild(cv);
+  let dead = false; let ro: ResizeObserver | undefined; const dl = new DRACOLoader();
+  const dispose = () => { if (dead) return; dead = true; renderer.setAnimationLoop(null); ro?.disconnect(); dl.dispose(); renderer.dispose(); renderer.forceContextLoss(); host.replaceChildren(); };
+  try {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0a2a33');
+  scene.add(new THREE.HemisphereLight(0xdfeeff, 0x0a2a33, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff1dd, 2.6); sun.position.set(-6, 10, 7); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 }); sun.shadow.radius = 4; scene.add(sun);
+  const mat = (c: string, r = .5) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const rb = (w: number, h: number, d: number, c: string, rad = .07) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, rad), mat(c)); m.castShadow = m.receiveShadow = true; return m; };
+  const at = (o: THREE.Object3D, x: number, y: number, z: number) => { o.position.set(x, y, z); scene.add(o); return o; };
+  at(rb(10, .4, 8, '#1b5463', .1), 0, -.2, 0); at(rb(10, 3.4, .3, '#2f6f7f', .06), 0, 1.7, -4); at(rb(.3, 3.4, 8, '#25606f', .06), -5, 1.7, 0);
+  const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, .04, 48), mat('#c8744a', .8)); rug.position.set(1.2, .02, 1.2); rug.receiveShadow = true; scene.add(rug);
+
+  dl.setDecoderPath('/adventure/draco/'); const gl = new GLTFLoader(); gl.setDRACOLoader(dl);
+  const load = (n: string) => new Promise<THREE.Object3D>((res, rej) => gl.load(`/adventure/models/${n}.glb`, (g) => { g.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true; }); res(g.scene); }, undefined, rej));
+  const place = async (n: string, x: number, z: number, ry = 0, sc = 1) => {
+    const o = await load(n); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(sc); scene.add(o);
+    const info = ROOM_PARTS[n]; if (info) o.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.userData.part = { n: info[0], t: info[1] }; });
+    return o;
+  };
+  const av = new THREE.Group();
+  const [, , , , , , body] = await Promise.all([
+    place('database-drums', -3.2, -2.6, 0, 1.5), place('database-drums', -1.6, -2.8, .4, 1.5), place('gpu-tower', 3.4, -2.4, -.3, 1.5), place('backup-shelf', 0, -3.55, 0, 1.6),
+    place('rack-server', -4.3, -.4, Math.PI / 2, 1), place('edge-router', 4.1, .8, -Math.PI / 2, 1.3), load('standing-figure'),
+    place('object-crate', -3.6, 1.2, .2, 1.3), place('object-crate', -3.6, 2.9, -.3, 1.3), place('object-crate', -2.0, 2.2, .5, 1.3),
+  ]);
+  body.scale.setScalar(1.1); av.add(body); at(av, 2.2, 0, 3.2);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.55, .05, 8, 40), new THREE.MeshBasicMaterial({ color: '#e0834a' })); ring.rotation.x = Math.PI / 2; at(ring, 1.4, .05, .9);
+
+  const cam = new THREE.PerspectiveCamera(40, 1, .1, 80);
+  const fit = () => { const w = W(), h = H(); if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; const dist = Math.max(21, 5.5 / Math.tan(Math.atan(Math.tan(THREE.MathUtils.degToRad(20)) * cam.aspect))); cam.position.set(0.2 + dist * .52, dist * .52, -.2 + dist * .72); cam.lookAt(.2, .6, -.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+  fit();
+  const lay = document.createElement('div'); lay.setAttribute('aria-hidden', 'true'); lay.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;font:700 13px system-ui'; host.appendChild(lay);
+  const tags = LABELS.map(([t, x, y, z]) => { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:absolute;transform:translate(-50%,-50%);background:#f4f6ff;color:#0a2a33;border:2px solid #0a2a33;border-radius:20px;padding:2px 9px;white-space:nowrap'; lay.appendChild(d); return { d, v: new THREE.Vector3(x, y, z) }; });
+  const card = document.createElement('div'); card.setAttribute('role', 'status'); card.style.cssText = 'position:absolute;left:10px;right:10px;bottom:10px;background:#f4f6ff;color:#0a2a33;border:3px solid #0a2a33;border-radius:14px;padding:10px 14px;font:15px/1.35 system-ui;visibility:hidden'; host.appendChild(card);
+  const show = (n: string, t: string) => { card.innerHTML = ''; const b = document.createElement('strong'); b.textContent = n; card.append(b, document.createElement('br'), t); card.style.visibility = 'visible'; };
+
+  const ray = new THREE.Raycaster(); const floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); let goal = new THREE.Vector3(2.2, 0, 3.2);
+  cv.addEventListener('pointerdown', (e) => {
+    const r = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
+    const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.userData.part);
+    if (hit) { const p = hit.object.userData.part; show(p.n, p.t); return; }
+    card.style.visibility = 'hidden'; const q = new THREE.Vector3();
+    if (ray.ray.intersectPlane(floorPl, q)) { q.x = Math.max(-4.2, Math.min(4.4, q.x)); q.z = Math.max(-3, Math.min(3.6, q.z)); goal = q; ring.position.set(q.x, .05, q.z); }
+  });
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let last = performance.now();
+  const frame = () => {
+    if (!host.isConnected) { dispose(); return; }
+    const n = performance.now(), dt = Math.min((n - last) / 1000, .1); last = n;
+    const d = goal.clone().sub(av.position); d.y = 0; const l = d.length();
+    if (l > .05) { if (still) av.position.copy(goal).setY(0); else { d.multiplyScalar(Math.min(l, 3 * dt) / l); av.position.add(d); av.rotation.y = Math.atan2(d.x, d.z); body.position.y = Math.abs(Math.sin(n / 110)) * .06; } } else body.position.y = 0;
+    if (!still) ring.rotation.z += dt; renderer.render(scene, cam);
+    for (const t of tags) { const v = t.v.clone().project(cam); t.d.style.left = `${(v.x + 1) / 2 * W()}px`; t.d.style.top = `${(1 - v.y) / 2 * H()}px`; }
+    (window as unknown as { __roomReady?: boolean }).__roomReady = true;
+  };
+  renderer.setAnimationLoop(frame);
+  ro = new ResizeObserver(fit); ro.observe(host);
+  return { show, dispose };
+  } catch (e) { dispose(); throw e; }
+}

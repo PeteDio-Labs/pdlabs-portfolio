@@ -78,7 +78,15 @@ export function adventurePage(assets: AdventureAssets | null = null): Page {
       <h1 class="mt-0 leading-none">${letters('The lab, by layer', 'blue', { cls: 'text-display2' })}</h1>
       <p class="max-w-[60ch]">My homelab is six layers high. Each chapter is one layer, what it does, and a case study that shows it working. The scene shows roles and counts only, so no name, address or port of the real lab is in it.</p>
       ${view}
-      ${assets ? `<section class="toon-panel mt-s8" aria-labelledby="legend-h">
+      ${assets ? `<section class="toon-panel mt-s8" aria-labelledby="room-h">
+        <h2 id="room-h" class="mb-s3 mt-0 text-title2 font-bold">Walk the Data room</h2>
+        <p>One room, built live. Tap the floor to walk, tap a part to read what it does.</p>
+        <button type="button" data-room-go class="toon-btn inline-flex min-h-[44px] items-center">Enter the room</button>
+        <div data-room hidden style="position:relative;width:100%;height:min(62vh,500px);margin-top:12px;border:3px solid currentColor;border-radius:14px;overflow:hidden"></div>
+        <h3 class="mb-s2 mt-s4 text-title3 font-bold">What is in the room</h3>
+        <ul><li><strong>Databases:</strong> where the lab keeps its records, backed up every night.</li><li><strong>Object storage:</strong> files and archives.</li><li><strong>GPU worker:</strong> runs the model jobs, at night only.</li><li><strong>Backups:</strong> copies kept off the main machines.</li><li><strong>Server rack:</strong> a machine that runs lab services.</li><li><strong>Edge:</strong> where traffic enters the lab.</li></ul>
+      </section>
+      <section class="toon-panel mt-s8" aria-labelledby="legend-h">
         <h2 id="legend-h" class="mb-s3 mt-0 text-title2 font-bold">How to read the model</h2>
         <p class="mt-0 max-w-[60ch]">Each flat floor is one layer. The bottom floor is hardware and the top floor is change, in the order of the chapters below. Each block is one kind of service, and the colour and the name tag say which kind. The model shows no names, so the blocks stand for roles, not for single machines.</p>
         <h3 class="mb-s2 mt-s4 text-title3 font-bold">Block colours</h3>${legendList(BLOCKS)}
