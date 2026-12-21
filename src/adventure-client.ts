@@ -27,4 +27,6 @@ export function startRoom(root: ParentNode) {
   };
   opener.addEventListener('click', () => { void enter('lobby'); });
   for (const b of picks) b.addEventListener('click', () => { void enter(b.dataset.roomPick!); });
+  // A reader who comes for the page gets it (?text); everyone else lands in the world. Read as text and Escape close it.
+  if (document.createElement('canvas').getContext('webgl2') && !new URLSearchParams(location.search).has('text')) void enter('lobby');
 }
