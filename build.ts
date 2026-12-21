@@ -1,6 +1,8 @@
 // Builds the static site into dist/: renders every page, then compiles Tailwind over the
 // page sources. Exits non-zero when any step fails or a page is missing from the output.
 import { mkdir, rm } from 'node:fs/promises';
+import { adventurePage, type AdventureAssets } from './src/adventure.ts';
+import { existsSync } from 'node:fs';
 import { aboutPage, kitMoved, landingPage, legalPage, notFoundPage, studyPage, workPage, analytics } from './src/pages.ts';
 import { document as render } from './src/document.tsx';
 import { site, studies, fit } from './src/content.ts';
@@ -14,9 +16,19 @@ await mkdir(`${out}/work`, { recursive: true });
 
 // Every route is a real file, so a deep link and a refresh work on S3 and CloudFront with no rewrite, and a crawler reads
 // the page without running a script. The app hydrates the same markup and routes on the client from there.
+// The 3D scene is optional: the page reads every chapter in words with no model. The model, the whole-lab still and one still
+// per layer must all exist under public/adventure/ for the viewer to appear, so a half-copied set never ships a broken viewer.
+const layerIds = ['hardware', 'platform', 'data', 'identity_edge', 'delivery', 'change'];
+const haveAll = existsSync('public/adventure/lab.glb') && existsSync('public/adventure/lab.png') && layerIds.every((l) => existsSync(`public/adventure/${l}.png`));
+const adventureAssets: AdventureAssets | null = haveAll
+  ? { model: '/adventure/lab.glb', still: '/adventure/lab.png', layers: Object.fromEntries(layerIds.map((l) => [l, `/adventure/${l}.png`])) }
+  : null;
+console.log(adventureAssets ? 'adventure: 3D scene found, building the viewer' : 'adventure: no 3D scene in public/adventure, building the text version only');
+
 const pages: Record<string, string> = {
   'index.html': render(landingPage()),
   'about.html': render(aboutPage()),
+  'adventure.html': render(adventurePage(adventureAssets)),
   'work.html': render(workPage()),
   'ui.html': kitMoved(),
   'privacy.html': render(legalPage('privacy')),
@@ -60,6 +72,13 @@ export const featured = d.featured, latest = d.latest, tags = d.tags;`,
 });
 if (!app.success) { for (const m of app.logs) console.error(m); throw new Error('Bun.build failed for the client bundle'); }
 console.log(`built app.js (${(await Bun.file(`${out}/app.js`).text()).length} bytes)`);
+
+if (adventureAssets) {
+  const adv = await Bun.build({ entrypoints: ['src/adventure-client.ts'], outdir: out, naming: 'adventure.js', target: 'browser', format: 'esm', minify: true });
+  if (!adv.success) { for (const m of adv.logs) console.error(m); throw new Error('Bun.build failed for adventure.js'); }
+  for (const f of [adventureAssets.model, adventureAssets.still, ...Object.values(adventureAssets.layers)]) await Bun.write(`${out}${f}`, Bun.file(`public${f}`));
+  console.log(`built adventure.js (${(await Bun.file(`${out}/adventure.js`).text()).length} bytes) and copied ${2 + layerIds.length} scene files`);
+}
 
 // The same data as one file, for anything that wants the list without scraping HTML. Bodies stay out.
 await Bun.write(
