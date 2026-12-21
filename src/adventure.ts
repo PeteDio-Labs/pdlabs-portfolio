@@ -89,11 +89,11 @@ export function adventurePage(assets: AdventureAssets | null = null): Page {
     <article class="py-s8">
       <h1 class="mt-0 leading-none">${letters('The lab, by layer', 'blue', { cls: 'text-display2' })}</h1>
       <p class="max-w-[60ch]">My homelab is six layers high. Each chapter is one layer, what it does, and a case study that shows it working. The scene shows roles and counts only, so no name, address or port of the real lab is in it.</p>
+      <p class="mt-s4"><button type="button" data-room-open class="toon-btn inline-flex min-h-[44px] items-center">Enter the 3D world</button></p>
       ${view}
       ${assets ? `<section class="toon-panel mt-s8" aria-labelledby="room-h">
         <h2 id="room-h" class="mb-s3 mt-0 text-title2 font-bold">Walk the lab, room by room</h2>
         <p>The 3D world opens full screen: a lobby with seven doors, then one room per layer. Tap the floor to walk, tap a part to read what it does. This page is the text version.</p>
-        <p><button type="button" data-room-open class="toon-btn inline-flex min-h-[44px] items-center">Enter the 3D world</button></p>
         ${roomPicks()}
         <div data-room hidden style="position:fixed;inset:0;z-index:60;background:#0a2a33;overflow:hidden"></div>
         <h3 class="mb-s2 mt-s4 text-title3 font-bold">What is in the Data room</h3>

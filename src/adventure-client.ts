@@ -5,7 +5,7 @@ import { registerViewer3d } from 'toonish-ui';
 // three.js is a separate chunk that loads when a reader presses Explore, not when the page opens.
 registerViewer3d(() => import('toonish-ui/viewer3d-three').then((m) => m.threeEngine));
 
-/** Starts the walkable world on this page. It opens full screen on arrival when the browser can draw 3D, and "Read as text" closes it. */
+/** Starts the walkable world on this page. It opens full screen when a reader presses Enter the 3D world, and "Read as text" closes it. */
 export function startRoom(root: ParentNode) {
   const host = root.querySelector<HTMLElement>('[data-room]'); const opener = root.querySelector<HTMLButtonElement>('[data-room-open]');
   if (!host || !opener || opener.dataset.bound) return; opener.dataset.bound = '1';
@@ -27,6 +27,4 @@ export function startRoom(root: ParentNode) {
   };
   opener.addEventListener('click', () => { void enter('lobby'); });
   for (const b of picks) b.addEventListener('click', () => { void enter(b.dataset.roomPick!); });
-  const gl = document.createElement('canvas').getContext('webgl2');
-  if (gl && !matchMedia('(prefers-reduced-data: reduce)').matches) void enter('lobby');
 }
