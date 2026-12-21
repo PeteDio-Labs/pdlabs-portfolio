@@ -28,12 +28,52 @@ export const ROOMS: Record<string, Room> = {
   change: { label: 'Change', puts: [['backup-shelf', -2.4, -3.55, 0, 1.6, 'Change log', 'A record of every change, with who asked and why.'], ['object-crate', -3.6, 1.0, .2, 1.3, 'Change request', 'One planned change, with its scope and risk.'], ['object-crate', -3.6, 2.7, -.3, 1.3, 'Change request', 'One planned change, with its scope and risk.'], ['rack-server', 3.2, -2.6, -.3, 1, 'Review desk', 'Where a change is checked before it merges.']], tags: [['Change log', -2.4, 3.1, -3.6], ['Change requests', -3.3, 1.6, 1.9], ['Review desk', 3.2, 2.4, -2.6]] },
 };
 
+/** What a visitor reads: what each part is, and why it matters. Roles only, never a real host, address or port. */
+const PARTS: Record<string, [what: string, why: string]> = {
+  'Server racks': ['Physical machines mounted in a rack.', 'Everything in the lab ultimately runs on machines like these, so losing them is the biggest test of the layers above.'],
+  'GPU machine': ['A workstation with a graphics card.', 'It runs the model jobs that would be too slow on ordinary servers.'],
+  'Network gear': ['The switch and router that tie the machines together.', 'If the network is down, healthy machines still cannot reach each other.'],
+  'Cluster nodes': ['The machines of the cluster, each able to run guests.', 'Spreading guests across nodes means one machine failing does not stop the lab.'],
+  'Guest machines': ['Small virtual machines, each running one service.', 'Each is declared in code, so it can be patched or rebuilt the same way every time.'],
+  'Databases': ['Where the lab keeps its records.', 'This is state that code cannot recreate, so it is backed up every night.'],
+  'Object storage': ['Files and archives, kept as objects.', 'Backups and large files live here instead of on the machines that make them.'],
+  'GPU worker': ['A machine that runs model jobs.', 'Heavy jobs run here at night, so daytime work stays fast.'],
+  'Backups': ['Copies kept away from the main machines.', 'A copy on the same machine is not a backup. These survive the loss of one.'],
+  'Server rack': ['A machine that runs lab services.', 'Services run on shared machines so one fix reaches all of them.'],
+  'Edge': ['Where traffic enters the lab.', 'One controlled entrance is easier to protect than many.'],
+  'Edge gateways': ['The front door: every visit to the lab enters here.', 'Nothing reaches an internal service without passing through.'],
+  'Login service': ['Checks who you are before it lets you in.', 'One login in front of the web tools means one place to secure and to switch off.'],
+  'Build runner': ['Builds and tests each change before it ships.', 'A change is proven on a machine that is not the one it will run on.'],
+  'Build artifacts': ['Finished packages ready to release.', 'The same package that passed the tests is the one that ships.'],
+  'Release gate': ['Only reviewed changes pass through.', 'A write to the lab waits for a person, so a mistake cannot ship on its own.'],
+  'Monitoring': ['Watches every service and checks it is up.', 'The lab says when something breaks, before a person has to notice.'],
+  'Metrics': ['The numbers that show how the lab is doing.', 'Trends such as a slow disk show up here before they become an outage.'],
+  'Log archive': ['Every log line, kept for searching later.', 'When something fails, the logs say what happened and when.'],
+  'Alert relay': ['Sends an alert when something needs a person.', 'Only real problems reach a phone, so an alert still means something.'],
+  'Change log': ['A record of every change, with who asked and why.', 'You can always answer what changed and when something went wrong.'],
+  'Change requests': ['One planned change, with its scope, risk and rollback.', 'Writing the risk and the way back down before the work starts makes big changes safer.'],
+  'Review desk': ['Where a change is checked before it merges.', 'A second look catches mistakes the author cannot see.'],
+};
+const ALIAS: Record<string, string> = { 'Metrics store': 'Metrics', 'Build artifact': 'Build artifacts', 'Guest machine': 'Guest machines', 'Cluster node': 'Cluster nodes', 'Change request': 'Change requests', 'Edge gateway': 'Edge gateways', 'GPU machine': 'GPU machine', 'Server rack': 'Server rack' };
+const describe = (name: string) => PARTS[name] ?? PARTS[ALIAS[name] ?? ''] ?? PARTS[`${name}s`];
+const INTRO: Record<string, string> = {
+  lobby: 'Seven doors, one for each layer of the lab, from the machines at the bottom to how changes are tracked at the top. Tap a door, a label or a part to read what it is and why it matters.',
+  hardware: 'The physical machines everything else stands on. If this layer fails, every layer above it fails too.',
+  platform: 'The cluster and the virtual machines it runs. Each guest is declared in code, so it can be rebuilt the same way every time.',
+  data: 'Databases, storage and backups. This is the one layer that cannot be rebuilt from code, so it gets the most care.',
+  identity: 'The front door and the login. One checked entrance sits in front of the lab\'s web tools.',
+  delivery: 'How a change gets from an idea to running: built, tested, then released. Reads run free and writes wait for a tap.',
+  observability: 'How the lab tells you it is healthy: monitoring, metrics, logs and alerts.',
+  change: 'Every change has an ID, a reason, a risk and a way back, so you can see where it landed.',
+};
+
 export interface RoomOpts { studies: Record<string, { href: string; title: string }>; onClose: () => void }
 export const DOORS: [string, string][] = [['hardware', 'Hardware'], ['platform', 'Platform'], ['data', 'Data'], ['identity', 'Identity and edge'], ['delivery', 'Delivery'], ['observability', 'Observability'], ['change', 'Change']];
 const DOOR_COLOURS = ['#e0834a', '#3f5a61', '#6fa6dc', '#a99ad0', '#dca994', '#86c49b', '#c8744a'];
 
 export async function mountRoom(host: HTMLElement, first = 'lobby', opts?: RoomOpts) {
   host.setAttribute('role', 'dialog'); host.setAttribute('aria-modal', 'true'); host.setAttribute('aria-label', 'The lab as a 3D world. Press Escape or Read as text for the page version.'); host.tabIndex = -1;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const W = () => host.clientWidth, H = () => host.clientHeight;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -71,20 +111,45 @@ export async function mountRoom(host: HTMLElement, first = 'lobby', opts?: RoomO
   fit();
   const lay = document.createElement('div'); lay.setAttribute('aria-hidden', 'true'); lay.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;font:700 13px system-ui'; host.appendChild(lay);
   let tags: { d: HTMLDivElement; v: THREE.Vector3 }[] = [];
+  const flowGroup = new THREE.Group(); scene.add(flowGroup); const flows: { a: THREE.Vector3; b: THREE.Vector3; dots: THREE.Mesh[] }[] = [];
+  const glow = new THREE.PointLight(0xe0834a, 8, 7); glow.position.set(0, 2.2, 0); scene.add(glow);
+  let seq = 0;
   const setRoom = async (id: string) => {
+    if (!ROOMS[id] && id !== 'lobby') return;
+    const my = ++seq;
+    try { await setRoomInner(id, my); } finally { if (!dead) cv.style.opacity = '1'; }
+  };
+  const setRoomInner = async (id: string, my: number) => {
+    if (!still) { cv.style.transition = 'opacity .16s'; cv.style.opacity = '0'; await new Promise((r) => setTimeout(r, 170)); }
     const lobby = id === 'lobby'; const r = lobby ? { label: 'Lobby', puts: [] as Put[], tags: DOORS.map(([, l], i): [string, number, number, number] => [`${i + 1}`, -3.3 + i * 1.1, 2.9, -3.6]) } : ROOMS[id]; if (!r) return;
     const objs = await Promise.all(r.puts.map(async ([n, x, z, ry, sc, name, text]) => { const o = (await model(n)).clone(); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(sc); const info = name ? [name, text ?? ''] : ROOM_PARTS[n]; if (info) o.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.userData.part = { n: info[0], t: info[1] }; }); return o; }));
-    if (dead) return;
+    if (dead || my !== seq) return;
+    flowGroup.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) { m.geometry.dispose(); const mt = m.material; (Array.isArray(mt) ? mt : [mt]).forEach((x) => x.dispose()); } });
     roomGroup.clear(); objs.forEach((o) => roomGroup.add(o));
-    if (lobby) DOORS.forEach(([rid, label], i) => { const g = new THREE.Group(); const f = rb(.95, 2.5, .3, DOOR_COLOURS[i], .08); f.position.y = 1.25; const d = rb(.62, 2.1, .12, '#0a2a33', .05); d.position.set(0, 1.05, .16); g.add(f, d); g.position.set(-3.3 + i * 1.1, 0, -3.7); g.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.userData.part = { n: `${i + 1}. ${label}`, t: `Door to the ${label} room.`, go: rid }; }); roomGroup.add(g); });
+    if (lobby) DOORS.forEach(([rid, label], i) => { const g = new THREE.Group(); const f = rb(.95, 2.5, .3, DOOR_COLOURS[i], .08); f.position.y = 1.25; const d = rb(.62, 2.1, .12, '#0a2a33', .05); d.position.set(0, 1.05, .16); g.add(f, d); g.position.set(-3.3 + i * 1.1, 0, -3.7); g.userData.door = true; g.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.userData.part = { n: `${i + 1}. ${label}`, t: `Door to the ${label} room.`, go: rid }; }); roomGroup.add(g); });
     current = id; back.hidden = lobby; fit(); lay.replaceChildren(); card.style.visibility = 'hidden';
-    tags = r.tags.map(([t, x, y, z]) => { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:absolute;transform:translate(-50%,-50%);background:#f4f6ff;color:#0a2a33;border:2px solid #0a2a33;border-radius:20px;padding:2px 9px;white-space:nowrap'; lay.appendChild(d); return { d, v: new THREE.Vector3(x, y, z) }; });
+    tags = r.tags.map(([t, x, y, z]) => {
+      const d = document.createElement('div'); d.textContent = t;
+      d.style.cssText = 'position:absolute;transform:translate(-50%,-50%);background:#f4f6ff;color:#0a2a33;border:2px solid #0a2a33;border-radius:20px;padding:6px 11px;white-space:nowrap;pointer-events:auto;cursor:pointer;touch-action:manipulation';
+      d.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        if (lobby) { const i = Number(t) - 1; const [rid, label] = DOORS[i]!; show(`${i + 1}. ${label}`, INTRO[rid] ?? '', rid); walkTo(x, z + 1.5); return; }
+        const dd = describe(t); show(t, dd?.[0] ?? '', undefined, dd?.[1]); walkTo(x, z);
+      });
+      lay.appendChild(d); return { d, v: new THREE.Vector3(x, y, z) };
+    });
+    flows.length = 0; flowGroup.clear();
+    if (!lobby) { const pts = r.puts.map((p) => new THREE.Vector3(p[1], .14, p[2])); for (let i = 0; i < Math.min(pts.length - 1, 4); i++) { const a = pts[i]!, b = pts[i + 1]!; const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([a, b]), new THREE.LineBasicMaterial({ color: '#e0834a', transparent: true, opacity: .45 })); flowGroup.add(line); const dots = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(.08, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffd9a8' })); flowGroup.add(m); return m; }); flows.push({ a, b, dots }); } }
+    glow.position.set(r.puts[0] ? r.puts[0][1] : 0, 2.2, r.puts[0] ? r.puts[0][2] + 1 : -1);
     rebuildKb(id, lobby ? DOORS.map(([rid, l], i): [string, string, string | undefined] => [`${i + 1}. ${l}`, `Door to the ${l} room.`, rid]) : [...new Map(r.puts.map((p): [string, [string, string, string | undefined]] => { const info = p[5] ? [p[5], p[6] ?? ''] : ROOM_PARTS[p[0]]; return [info?.[0] ?? p[0], [info?.[0] ?? p[0], info?.[1] ?? '', undefined]]; })).values()]);
-    title.textContent = lobby ? 'The lab: seven doors' : `${r.label} room`; goal = new THREE.Vector3(2.2, 0, 3.2); av.position.set(2.2, 0, 3.2);
+    title.textContent = lobby ? 'The lab: seven doors' : `${r.label} room`;
+    show(lobby ? 'The lab' : `${r.label} room`, INTRO[id] ?? ''); goal = new THREE.Vector3(2.2, 0, 3.2); av.position.set(2.2, 0, 3.2);
+    cv.style.opacity = '1';
   };
   const card = document.createElement('div'); card.setAttribute('role', 'status'); card.style.cssText = 'position:absolute;left:10px;right:10px;bottom:10px;pointer-events:auto;background:#f4f6ff;color:#0a2a33;border:3px solid #0a2a33;border-radius:14px;padding:10px 14px;font:15px/1.35 system-ui;visibility:hidden'; host.appendChild(card);
-  const show = (n: string, t: string, go?: string) => {
+  const show = (n: string, t: string, go?: string, why?: string) => {
     card.innerHTML = ''; const b = document.createElement('strong'); b.textContent = n; card.append(b, document.createElement('br'), t);
+    if (why) { const w = document.createElement('div'); w.style.cssText = 'margin-top:6px'; const wl = document.createElement('strong'); wl.textContent = 'Why it matters: '; w.append(wl, why); card.appendChild(w); }
     const row = document.createElement('div'); row.style.cssText = 'margin-top:8px;display:flex;gap:8px;flex-wrap:wrap';
     const btn = (label: string, fn: () => void) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = label; e.style.cssText = 'min-height:44px;padding:0 14px;border:2px solid #0a2a33;border-radius:12px;background:#0a2a33;color:#f4f6ff;font:700 15px system-ui'; e.onclick = fn; row.appendChild(e); };
     if (go) btn(`Enter the ${DOORS.find((d) => d[0] === go)?.[1] ?? ''} room`, () => { void setRoom(go); });
@@ -104,26 +169,32 @@ export async function mountRoom(host: HTMLElement, first = 'lobby', opts?: RoomO
   const rebuildKb = (id: string, names: [string, string, string | undefined][]) => {
     kb.replaceChildren(); const h1 = document.createElement('p'); h1.style.cssText = 'margin:0 0 4px;font:700 14px system-ui'; h1.textContent = 'Go to a room'; kb.appendChild(h1);
     kb.append(kbBtn('Lobby', () => { void setRoom('lobby'); }), ...DOORS.map(([rid, l]) => kbBtn(l, () => { void setRoom(rid); })));
-    if (names.length) { const h2 = document.createElement('p'); h2.style.cssText = 'margin:8px 0 4px;font:700 14px system-ui'; h2.textContent = id === 'lobby' ? 'Doors' : 'Parts in this room'; kb.appendChild(h2); kb.append(...names.map(([n, t, go]) => kbBtn(n, () => show(n, t, go)))); }
+    if (names.length) { const h2 = document.createElement('p'); h2.style.cssText = 'margin:8px 0 4px;font:700 14px system-ui'; h2.textContent = id === 'lobby' ? 'Doors' : 'Parts in this room'; kb.appendChild(h2); kb.append(...names.map(([n, t, go]) => kbBtn(n, () => { const d = go ? undefined : describe(n); show(n, d?.[0] ?? t, go, d?.[1]); }))); }
   };
   const back = mk('Lobby', () => { void setRoom('lobby'); }); back.hidden = true;
   mk('Read as text', () => { dispose(); opts?.onClose(); });
   const ray = new THREE.Raycaster(); const floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); let goal = new THREE.Vector3(2.2, 0, 3.2);
+  const walkTo = (x: number, z: number) => { const q = new THREE.Vector3(Math.max(-4.2, Math.min(4.4, x)), 0, Math.max(-3, Math.min(3.6, z + 1.2))); goal = q; ring.position.set(q.x, .05, q.z); };
   cv.addEventListener('pointerdown', (e) => {
     const r = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
     const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.userData.part);
-    if (hit) { const p = hit.object.userData.part; show(p.n, p.t, p.go); return; }
+    if (hit) { const p = hit.object.userData.part; const d = p.go ? undefined : describe(p.n); show(p.n, d?.[0] ?? p.t, p.go, d?.[1]); walkTo(hit.point.x, hit.point.z); return; }
     card.style.visibility = 'hidden'; const q = new THREE.Vector3();
     if (ray.ray.intersectPlane(floorPl, q)) { q.x = Math.max(-4.2, Math.min(4.4, q.x)); q.z = Math.max(-3, Math.min(3.6, q.z)); goal = q; ring.position.set(q.x, .05, q.z); }
   });
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = performance.now();
   const frame = () => {
     if (!host.isConnected) { dispose(); return; }
     const n = performance.now(), dt = Math.min((n - last) / 1000, .1); last = n;
     const d = goal.clone().sub(av.position); d.y = 0; const l = d.length();
     if (l > .05) { if (still) av.position.copy(goal).setY(0); else { d.multiplyScalar(Math.min(l, 3 * dt) / l); av.position.add(d); av.rotation.y = Math.atan2(d.x, d.z); body.position.y = Math.abs(Math.sin(n / 110)) * .06; } } else body.position.y = 0;
-    if (!still) ring.rotation.z += dt; renderer.render(scene, cam);
+    if (!still) {
+      ring.rotation.z += dt; const ts = n / 1000;
+      glow.intensity = 8 + Math.sin(ts * 2.2) * 3;
+      for (const f of flows) f.dots.forEach((m, k) => m.position.lerpVectors(f.a, f.b, (ts * .35 + k / 3) % 1));
+      roomGroup.children.forEach((o, i) => { if (o.userData.door) o.scale.y = 1 + Math.sin(ts * 2 + i) * .015; });
+    }
+    renderer.render(scene, cam);
     for (const t of tags) { const v = t.v.clone().project(cam); t.d.style.left = `${(v.x + 1) / 2 * W()}px`; t.d.style.top = `${(1 - v.y) / 2 * H()}px`; }
     (window as unknown as { __roomReady?: boolean }).__roomReady = true;
   };
