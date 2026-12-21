@@ -157,6 +157,6 @@ try {
   await browser.close();
   server.stop(true);
 }
-console.log(`a11y: read ${pages.length} pages in ${runs} axe runs (390 and 1280 px) X with the 3D world open and ${textRuns} on its text version, resolved ${links} internal links, routed ${spaSteps} client-side navigations and ran axe on ${spaRuns} of them, and measured ${measured} elements for reflow at 320 px; ${rules} rule passes, ${fail.length} failures`);
+console.log(`a11y: read ${pages.length} pages in ${runs} axe runs (390 and 1280 px) plus ${modalRuns} with the Privacy modal open, ${worldRuns} with the 3D world open and ${textRuns} on its text version, resolved ${links} internal links, routed ${spaSteps} client-side navigations and ran axe on ${spaRuns} of them, and measured ${measured} elements for reflow at 320 px; ${rules} rule passes, ${fail.length} failures`);
 if (runs !== pages.length * 2 || pages.length < 10 || modalRuns !== 2 || worldRuns !== 2 || textRuns !== 2 || spaRuns !== 8 || links < pages.length || measured < pages.length * 10) { console.error(`a11y check read too little: ${runs} runs over ${pages.length} pages, ${links} links, ${measured} elements measured`); process.exit(1); }
 if (fail.length) { console.error('a11y check FAILED:\n- ' + fail.join('\n- ')); process.exit(1); }

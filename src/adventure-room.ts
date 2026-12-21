@@ -113,11 +113,18 @@ export async function mountRoom(host: HTMLElement, first = 'lobby', opts?: RoomO
   let tags: { d: HTMLDivElement; v: THREE.Vector3 }[] = [];
   const flowGroup = new THREE.Group(); scene.add(flowGroup); const flows: { a: THREE.Vector3; b: THREE.Vector3; dots: THREE.Mesh[] }[] = [];
   const glow = new THREE.PointLight(0xe0834a, 8, 7); glow.position.set(0, 2.2, 0); scene.add(glow);
+  let seq = 0;
   const setRoom = async (id: string) => {
+    if (!ROOMS[id] && id !== 'lobby') return;
+    const my = ++seq;
+    try { await setRoomInner(id, my); } finally { if (!dead) cv.style.opacity = '1'; }
+  };
+  const setRoomInner = async (id: string, my: number) => {
     if (!still) { cv.style.transition = 'opacity .16s'; cv.style.opacity = '0'; await new Promise((r) => setTimeout(r, 170)); }
     const lobby = id === 'lobby'; const r = lobby ? { label: 'Lobby', puts: [] as Put[], tags: DOORS.map(([, l], i): [string, number, number, number] => [`${i + 1}`, -3.3 + i * 1.1, 2.9, -3.6]) } : ROOMS[id]; if (!r) return;
     const objs = await Promise.all(r.puts.map(async ([n, x, z, ry, sc, name, text]) => { const o = (await model(n)).clone(); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(sc); const info = name ? [name, text ?? ''] : ROOM_PARTS[n]; if (info) o.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.userData.part = { n: info[0], t: info[1] }; }); return o; }));
-    if (dead) return;
+    if (dead || my !== seq) return;
+    flowGroup.traverse((o) => { const m = o as THREE.Mesh; if (m.geometry) { m.geometry.dispose(); const mt = m.material; (Array.isArray(mt) ? mt : [mt]).forEach((x) => x.dispose()); } });
     roomGroup.clear(); objs.forEach((o) => roomGroup.add(o));
     if (lobby) DOORS.forEach(([rid, label], i) => { const g = new THREE.Group(); const f = rb(.95, 2.5, .3, DOOR_COLOURS[i], .08); f.position.y = 1.25; const d = rb(.62, 2.1, .12, '#0a2a33', .05); d.position.set(0, 1.05, .16); g.add(f, d); g.position.set(-3.3 + i * 1.1, 0, -3.7); g.userData.door = true; g.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.userData.part = { n: `${i + 1}. ${label}`, t: `Door to the ${label} room.`, go: rid }; }); roomGroup.add(g); });
     current = id; back.hidden = lobby; fit(); lay.replaceChildren(); card.style.visibility = 'hidden';
