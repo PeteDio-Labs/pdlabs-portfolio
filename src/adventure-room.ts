@@ -28,8 +28,12 @@ export const ROOMS: Record<string, Room> = {
   change: { label: 'Change', puts: [['backup-shelf', -2.4, -3.55, 0, 1.6, 'Change log', 'A record of every change, with who asked and why.'], ['object-crate', -3.6, 1.0, .2, 1.3, 'Change request', 'One planned change, with its scope and risk.'], ['object-crate', -3.6, 2.7, -.3, 1.3, 'Change request', 'One planned change, with its scope and risk.'], ['rack-server', 3.2, -2.6, -.3, 1, 'Review desk', 'Where a change is checked before it merges.']], tags: [['Change log', -2.4, 3.1, -3.6], ['Change requests', -3.3, 1.6, 1.9], ['Review desk', 3.2, 2.4, -2.6]] },
 };
 
-export async function mountRoom(host: HTMLElement, first = 'data') {
-  host.setAttribute('role', 'group'); host.setAttribute('aria-label', 'The Data room, a 3D scene. The parts are listed as text below.'); host.tabIndex = -1;
+export interface RoomOpts { studies: Record<string, { href: string; title: string }>; onClose: () => void }
+export const DOORS: [string, string][] = [['hardware', 'Hardware'], ['platform', 'Platform'], ['data', 'Data'], ['identity', 'Identity and edge'], ['delivery', 'Delivery'], ['observability', 'Observability'], ['change', 'Change']];
+const DOOR_COLOURS = ['#e0834a', '#3f5a61', '#6fa6dc', '#a99ad0', '#dca994', '#86c49b', '#c8744a'];
+
+export async function mountRoom(host: HTMLElement, first = 'lobby', opts?: RoomOpts) {
+  host.setAttribute('role', 'dialog'); host.setAttribute('aria-label', 'The lab as a 3D world. Press Read as text for the page version.'); host.tabIndex = -1;
   const W = () => host.clientWidth, H = () => host.clientHeight;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -38,7 +42,9 @@ export async function mountRoom(host: HTMLElement, first = 'data') {
   const cv = renderer.domElement; cv.style.cssText = 'display:block;width:100%;height:100%;touch-action:manipulation'; cv.setAttribute('aria-hidden', 'true');
   host.appendChild(cv);
   let dead = false; let ro: ResizeObserver | undefined; const dl = new DRACOLoader();
-  const dispose = () => { if (dead) return; dead = true; renderer.setAnimationLoop(null); ro?.disconnect(); dl.dispose(); renderer.dispose(); renderer.forceContextLoss(); host.replaceChildren(); };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { dispose(); opts?.onClose(); } };
+  document.addEventListener('keydown', onKey);
+  const dispose = () => { document.removeEventListener('keydown', onKey); if (dead) return; dead = true; renderer.setAnimationLoop(null); ro?.disconnect(); dl.dispose(); renderer.dispose(); renderer.forceContextLoss(); host.replaceChildren(); };
   try {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#0a2a33');
   scene.add(new THREE.HemisphereLight(0xdfeeff, 0x0a2a33, 1.0));
@@ -55,32 +61,47 @@ export async function mountRoom(host: HTMLElement, first = 'data') {
   const cache = new Map<string, Promise<THREE.Object3D>>();
   const model = (n: string) => { let p = cache.get(n); if (!p) { p = load(n); cache.set(n, p); } return p; };
   const roomGroup = new THREE.Group(); scene.add(roomGroup);
+  let current = 'lobby';
   const av = new THREE.Group();
   const body = (await model('standing-figure')).clone(); body.scale.setScalar(1.1); av.add(body); at(av, 2.2, 0, 3.2);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(.55, .05, 8, 40), new THREE.MeshBasicMaterial({ color: '#e0834a' })); ring.rotation.x = Math.PI / 2; at(ring, 1.4, .05, .9);
 
   const cam = new THREE.PerspectiveCamera(40, 1, .1, 80);
-  const fit = () => { const w = W(), h = H(); if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; const dist = Math.max(21, 5.5 / Math.tan(Math.atan(Math.tan(THREE.MathUtils.degToRad(20)) * cam.aspect))); cam.position.set(-.7 + dist * .52, dist * .52, -.2 + dist * .72); cam.lookAt(-.7, .6, -.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
+  const fit = () => { const w = W(), h = H(); if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; const dist = Math.max(21, 5.5 / Math.tan(Math.atan(Math.tan(THREE.MathUtils.degToRad(20)) * cam.aspect))); const cx = current === 'lobby' ? 0 : -.7; cam.position.set(cx + dist * .52, dist * .52, -.2 + dist * .72); cam.lookAt(cx, .6, -.2); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
   fit();
   const lay = document.createElement('div'); lay.setAttribute('aria-hidden', 'true'); lay.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;font:700 13px system-ui'; host.appendChild(lay);
   let tags: { d: HTMLDivElement; v: THREE.Vector3 }[] = [];
   const setRoom = async (id: string) => {
-    const r = ROOMS[id]; if (!r) return;
+    const lobby = id === 'lobby'; const r = lobby ? { label: 'Lobby', puts: [] as Put[], tags: DOORS.map(([, l], i): [string, number, number, number] => [`${i + 1}`, -3.3 + i * 1.1, 2.9, -3.6]) } : ROOMS[id]; if (!r) return;
     const objs = await Promise.all(r.puts.map(async ([n, x, z, ry, sc, name, text]) => { const o = (await model(n)).clone(); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(sc); const info = name ? [name, text ?? ''] : ROOM_PARTS[n]; if (info) o.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.userData.part = { n: info[0], t: info[1] }; }); return o; }));
     if (dead) return;
-    roomGroup.clear(); objs.forEach((o) => roomGroup.add(o)); lay.replaceChildren(); card.style.visibility = 'hidden';
+    roomGroup.clear(); objs.forEach((o) => roomGroup.add(o));
+    if (lobby) DOORS.forEach(([rid, label], i) => { const g = new THREE.Group(); const f = rb(.95, 2.5, .3, DOOR_COLOURS[i], .08); f.position.y = 1.25; const d = rb(.62, 2.1, .12, '#0a2a33', .05); d.position.set(0, 1.05, .16); g.add(f, d); g.position.set(-3.3 + i * 1.1, 0, -3.7); g.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.userData.part = { n: `${i + 1}. ${label}`, t: `Door to the ${label} room.`, go: rid }; }); roomGroup.add(g); });
+    current = id; back.hidden = lobby; fit(); lay.replaceChildren(); card.style.visibility = 'hidden';
     tags = r.tags.map(([t, x, y, z]) => { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:absolute;transform:translate(-50%,-50%);background:#f4f6ff;color:#0a2a33;border:2px solid #0a2a33;border-radius:20px;padding:2px 9px;white-space:nowrap'; lay.appendChild(d); return { d, v: new THREE.Vector3(x, y, z) }; });
-    title.textContent = `${r.label} room`; goal = new THREE.Vector3(2.2, 0, 3.2); av.position.set(2.2, 0, 3.2);
+    title.textContent = lobby ? 'The lab: seven doors' : `${r.label} room`; goal = new THREE.Vector3(2.2, 0, 3.2); av.position.set(2.2, 0, 3.2);
   };
-  const card = document.createElement('div'); card.setAttribute('role', 'status'); card.style.cssText = 'position:absolute;left:10px;right:10px;bottom:10px;background:#f4f6ff;color:#0a2a33;border:3px solid #0a2a33;border-radius:14px;padding:10px 14px;font:15px/1.35 system-ui;visibility:hidden'; host.appendChild(card);
-  const show = (n: string, t: string) => { card.innerHTML = ''; const b = document.createElement('strong'); b.textContent = n; card.append(b, document.createElement('br'), t); card.style.visibility = 'visible'; };
+  const card = document.createElement('div'); card.setAttribute('role', 'status'); card.style.cssText = 'position:absolute;left:10px;right:10px;bottom:10px;pointer-events:auto;background:#f4f6ff;color:#0a2a33;border:3px solid #0a2a33;border-radius:14px;padding:10px 14px;font:15px/1.35 system-ui;visibility:hidden'; host.appendChild(card);
+  const show = (n: string, t: string, go?: string) => {
+    card.innerHTML = ''; const b = document.createElement('strong'); b.textContent = n; card.append(b, document.createElement('br'), t);
+    const row = document.createElement('div'); row.style.cssText = 'margin-top:8px;display:flex;gap:8px;flex-wrap:wrap';
+    const btn = (label: string, fn: () => void) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = label; e.style.cssText = 'min-height:44px;padding:0 14px;border:2px solid #0a2a33;border-radius:12px;background:#0a2a33;color:#f4f6ff;font:700 15px system-ui'; e.onclick = fn; row.appendChild(e); };
+    if (go) btn(`Enter the ${DOORS.find((d) => d[0] === go)?.[1] ?? ''} room`, () => { void setRoom(go); });
+    else { const st = opts?.studies[current]; if (st) { const a = document.createElement('a'); a.href = st.href; a.textContent = `Case study: ${st.title}`; a.style.cssText = 'display:inline-flex;align-items:center;min-height:44px;color:#0a2a33;font:700 15px system-ui'; row.appendChild(a); } }
+    if (row.childElementCount) card.appendChild(row);
+    card.style.visibility = 'visible';
+  };
 
-  const title = document.createElement('div'); title.style.cssText = 'position:absolute;top:10px;left:10px;background:#c8744a;color:#0a2a33;font:800 15px system-ui;padding:5px 12px;border:2px solid #f4f6ff;border-radius:10px;pointer-events:none'; host.appendChild(title);
+  const title = document.createElement('div'); title.style.cssText = 'position:absolute;top:10px;left:10px;background:#f0c4ae;color:#0a2a33;font:800 15px system-ui;padding:5px 12px;border:2px solid #f4f6ff;border-radius:10px;pointer-events:none'; host.appendChild(title);
+  const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;top:10px;right:10px;display:flex;gap:8px'; host.appendChild(bar);
+  const mk = (label: string, fn: () => void) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = label; e.style.cssText = 'min-height:44px;padding:0 14px;border:2px solid #f4f6ff;border-radius:12px;background:#0a2a33;color:#f4f6ff;font:700 14px system-ui'; e.onclick = fn; bar.appendChild(e); return e; };
+  const back = mk('Lobby', () => { void setRoom('lobby'); }); back.hidden = true;
+  mk('Read as text', () => { dispose(); opts?.onClose(); });
   const ray = new THREE.Raycaster(); const floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); let goal = new THREE.Vector3(2.2, 0, 3.2);
   cv.addEventListener('pointerdown', (e) => {
     const r = cv.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
     const hit = ray.intersectObjects(scene.children, true).find((h) => h.object.userData.part);
-    if (hit) { const p = hit.object.userData.part; show(p.n, p.t); return; }
+    if (hit) { const p = hit.object.userData.part; show(p.n, p.t, p.go); return; }
     card.style.visibility = 'hidden'; const q = new THREE.Vector3();
     if (ray.ray.intersectPlane(floorPl, q)) { q.x = Math.max(-4.2, Math.min(4.4, q.x)); q.z = Math.max(-3, Math.min(3.6, q.z)); goal = q; ring.position.set(q.x, .05, q.z); }
   });

@@ -5,19 +5,25 @@ import { registerViewer3d } from 'toonish-ui';
 // three.js is a separate chunk that loads when a reader presses Explore, not when the page opens.
 registerViewer3d(() => import('toonish-ui/viewer3d-three').then((m) => m.threeEngine));
 
-/** Starts the walkable rooms on this page: the first room button loads three.js and the models, later buttons swap the room. */
+/** Starts the walkable world on this page. It opens full screen on arrival when the browser can draw 3D, and "Read as text" closes it. */
 export function startRoom(root: ParentNode) {
-  const host = root.querySelector<HTMLElement>('[data-room]'); const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-room-pick]')];
-  if (!host || !picks.length || picks[0].dataset.bound) return; picks[0].dataset.bound = '1';
-  type Mounted = { setRoom: (id: string) => Promise<void> };
-  let mounted: Mounted | null = null; let loading = false;
-  const mark = (id: string) => picks.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.roomPick === id)));
-  for (const b of picks) b.addEventListener('click', async () => {
-    const id = b.dataset.roomPick!; if (loading) return;
-    if (mounted) { await mounted.setRoom(id); mark(id); return; }
-    loading = true; const label = b.textContent; b.setAttribute('aria-live', 'polite'); b.textContent = 'Loading...';
-    try { const m = await import('./adventure-room.ts'); host.hidden = false; mounted = await m.mountRoom(host, id); mark(id); host.focus(); }
-    catch { host.hidden = true; mounted = null; }
-    b.textContent = label; loading = false;
-  });
+  const host = root.querySelector<HTMLElement>('[data-room]'); const opener = root.querySelector<HTMLButtonElement>('[data-room-open]');
+  if (!host || !opener || opener.dataset.bound) return; opener.dataset.bound = '1';
+  const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-room-pick]')];
+  const studies: Record<string, { href: string; title: string }> = {};
+  for (const b of picks) if (b.dataset.studyHref) studies[b.dataset.roomPick!] = { href: b.dataset.studyHref, title: b.dataset.studyTitle ?? 'Read more' };
+  let busy = false; let open = false;
+  const close = () => { open = false; host.hidden = true; host.remove(); document.body.style.overflow = ''; opener.focus(); };
+  const enter = async (id: string) => {
+    if (busy || open) return; busy = true; open = true;
+    document.body.append(host); host.hidden = false; document.body.style.overflow = 'hidden';
+    const note = document.createElement('p'); note.textContent = 'Loading the lab...'; note.style.cssText = 'margin:0;padding:24px;color:#f4f6ff;font:700 18px system-ui'; host.replaceChildren(note);
+    try { const m = await import('./adventure-room.ts'); await m.mountRoom(host, id, { studies, onClose: close }); note.remove(); host.focus(); }
+    catch { open = false; host.hidden = true; host.remove(); document.body.style.overflow = ''; }
+    busy = false;
+  };
+  opener.addEventListener('click', () => { void enter('lobby'); });
+  for (const b of picks) b.addEventListener('click', () => { void enter(b.dataset.roomPick!); });
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (gl && !matchMedia('(prefers-reduced-data: reduce)').matches) void enter('lobby');
 }

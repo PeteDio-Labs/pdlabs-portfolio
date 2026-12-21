@@ -41,6 +41,18 @@ const legendList = (rows: [string, string, string][]) =>
   `<ul class="m-0 grid list-none gap-s2 p-0">${rows.map(([c, name, what]) => `<li class="m-0 flex items-baseline gap-s3"><span aria-hidden="true" class="inline-block h-[14px] w-[14px] shrink-0 translate-y-[2px] border-2 border-toon-ink" style="background:${c}"></span><span><strong>${esc(name)}</strong>: ${esc(what)}</span></li>`).join('')}</ul>`;
 
 /** The adventure page: six chapters, one per layer. The text version is the whole page. The 3D model is an extra on top of it. */
+
+/** The room buttons: each enters its room, and carries the case study its card links to. */
+const ROOM_PICKS: [string, string, string | null][] = [['hardware', 'Hardware', 'rack-loss-recovery'], ['platform', 'Platform', 'fleet-patching'], ['data', 'Data', 'deciding-what-to-stop-running'], ['identity', 'Identity and edge', 'authentik-on-aws-with-a-way-back'], ['delivery', 'Delivery', 'lab-runner-keyless-and-short-lived'], ['observability', 'Observability', null], ['change', 'Change', 'agent-merge-gate']];
+function roomPicks(): string {
+  const btns = ROOM_PICKS.map(([id, label, slug]) => {
+    const s = slug ? studies.find((x) => x.slug === slug) : undefined;
+    if (slug && !s) throw new Error(`adventure: room "${label}" links the case study "${slug}", and content/studies has none`);
+    return `<button type="button" data-room-pick="${id}"${s ? ` data-study-href="/work/${s.slug}.html" data-study-title="${esc(s.title)}"` : ''} class="toon-btn inline-flex min-h-[44px] items-center">${label}</button>`;
+  }).join('');
+  return `<div role="group" aria-label="Rooms" class="flex flex-wrap gap-s2">${btns}</div>`;
+}
+
 export function adventurePage(assets: AdventureAssets | null = null): Page {
   return {
     path: '/adventure.html',
@@ -80,9 +92,10 @@ export function adventurePage(assets: AdventureAssets | null = null): Page {
       ${view}
       ${assets ? `<section class="toon-panel mt-s8" aria-labelledby="room-h">
         <h2 id="room-h" class="mb-s3 mt-0 text-title2 font-bold">Walk the lab, room by room</h2>
-        <p>One room per layer, built live. Pick a room, tap the floor to walk, tap a part to read what it does.</p>
-        <div role="group" aria-label="Rooms" class="flex flex-wrap gap-s2"><button type="button" data-room-pick="hardware" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Hardware</button><button type="button" data-room-pick="platform" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Platform</button><button type="button" data-room-pick="data" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Data</button><button type="button" data-room-pick="identity" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Identity and edge</button><button type="button" data-room-pick="delivery" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Delivery</button><button type="button" data-room-pick="observability" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Observability</button><button type="button" data-room-pick="change" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Change</button></div>
-        <div data-room hidden style="position:relative;width:100%;height:min(62vh,500px);margin-top:12px;border:3px solid currentColor;border-radius:14px;overflow:hidden"></div>
+        <p>The 3D world opens full screen: a lobby with seven doors, then one room per layer. Tap the floor to walk, tap a part to read what it does. This page is the text version.</p>
+        <p><button type="button" data-room-open class="toon-btn inline-flex min-h-[44px] items-center">Enter the 3D world</button></p>
+        ${roomPicks()}
+        <div data-room hidden style="position:fixed;inset:0;z-index:60;background:#0a2a33;overflow:hidden"></div>
         <h3 class="mb-s2 mt-s4 text-title3 font-bold">What is in the Data room</h3>
         <ul><li><strong>Databases:</strong> where the lab keeps its records, backed up every night.</li><li><strong>Object storage:</strong> files and archives.</li><li><strong>GPU worker:</strong> runs the model jobs, at night only.</li><li><strong>Backups:</strong> copies kept off the main machines.</li><li><strong>Server rack:</strong> a machine that runs lab services.</li><li><strong>Edge:</strong> where traffic enters the lab.</li></ul>
       </section>
