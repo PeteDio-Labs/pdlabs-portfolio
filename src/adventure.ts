@@ -25,17 +25,17 @@ export const CHAPTERS: { id: string; label: string; says: string; accent: Accent
 
 /** What the colours in the render mean. The labels are the public tier's fixed set, and each swatch is decoration beside its own words. */
 const BLOCKS: [string, string, string][] = [
-  ['#9e5ccc', 'Media', 'services that find, fetch and play media'],
-  ['#3878d9', 'Core services', 'the shared services the rest depend on'],
-  ['#33a8b3', 'Apps', 'the apps I build and run'],
-  ['#e68c2e', 'Compute', 'machines for heavy jobs, such as models'],
-  ['#404857', 'Cluster nodes', 'the servers that run everything above'],
-  ['#2e333d', 'Bare metal', 'machines that run no virtual layer'],
+  ['#a99ad0', 'Media', 'services that find, fetch and play media'],
+  ['#6fa6dc', 'Core services', 'the shared services the rest depend on'],
+  ['#dca994', 'Apps', 'the apps I build and run'],
+  ['#e0834a', 'Compute', 'machines for heavy jobs, such as models'],
+  ['#3f5a61', 'Cluster nodes', 'the servers that run everything above'],
+  ['#b4cdd2', 'Bare metal', 'machines that run no virtual layer'],
 ];
 const MARKS: [string, string, string][] = [
-  ['#33bf59', 'Green cap', 'the service is up'],
-  ['#db332e', 'Red cap', 'the service is down'],
-  ['#999999', 'Grey cap', 'its state is not known'],
+  ['#86c49b', 'Green mark', 'the service is up'],
+  ['#aa521d', 'Rust mark', 'the service is down'],
+  ['#b4cdd2', 'Grey mark', 'its state is not known'],
 ];
 const legendList = (rows: [string, string, string][]) =>
   `<ul class="m-0 grid list-none gap-s2 p-0">${rows.map(([c, name, what]) => `<li class="m-0 flex items-baseline gap-s3"><span aria-hidden="true" class="inline-block h-[14px] w-[14px] shrink-0 translate-y-[2px] border-2 border-toon-ink" style="background:${c}"></span><span><strong>${esc(name)}</strong>: ${esc(what)}</span></li>`).join('')}</ul>`;
@@ -80,9 +80,9 @@ export function adventurePage(assets: AdventureAssets | null = null): Page {
       ${view}
       ${assets ? `<section class="toon-panel mt-s8" aria-labelledby="legend-h">
         <h2 id="legend-h" class="mb-s3 mt-0 text-title2 font-bold">How to read the model</h2>
-        <p class="mt-0 max-w-[60ch]">Each flat floor is one layer. The bottom floor is hardware and the top floor is change, in the order of the chapters below. Each block is one kind of service, and the colour says which kind. The model shows no names, so the blocks stand for roles, not for single machines.</p>
+        <p class="mt-0 max-w-[60ch]">Each flat floor is one layer. The bottom floor is hardware and the top floor is change, in the order of the chapters below. Each block is one kind of service, and the colour and the name tag say which kind. The model shows no names, so the blocks stand for roles, not for single machines.</p>
         <h3 class="mb-s2 mt-s4 text-title3 font-bold">Block colours</h3>${legendList(BLOCKS)}
-        <h3 class="mb-s2 mt-s4 text-title3 font-bold">Caps on a block</h3>${legendList(MARKS)}
+        <h3 class="mb-s2 mt-s4 text-title3 font-bold">Marks on a block</h3>${legendList(MARKS)}
       </section>` : ''}
       <div class="mt-s8 grid gap-s8">${chapters}
       </div>
