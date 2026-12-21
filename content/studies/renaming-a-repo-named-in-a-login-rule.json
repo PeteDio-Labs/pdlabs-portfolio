@@ -1,0 +1,97 @@
+{
+  "slug": "renaming-a-repo-named-in-a-login-rule",
+  "date": "2026-12-21",
+  "title": "Renaming a repository that a login rule names",
+  "tag": "Operations",
+  "accent": "violet",
+  "summary": "The job that applies my tracker queue signs in to Vault with a rule that contains its repository's name. I added the new name beside the old one, applied and read it back, and renamed last.",
+  "stat": {
+    "value": "6 min 11 s",
+    "label": "from a host step I posted to its applied, read-back result on the journal path, one run. The queue path's median over 83 answered host steps was 30 minutes"
+  },
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "The job that drains my tracker queue (the queue has its own study, \"Taking my agents off the tracker API with a queue in git\") gets its key from Vault by OIDC. Vault trusts the job by its subject, a string that includes the repository's name. A rename changes that string, so Vault would refuse the next run and every queued tracker change would wait.",
+        "A second constraint made the order matter. My Vault configuration has a guard that pins which repositories each sign-in role may bind. A new repository name is a trust-boundary change, so the change needed the guard's table edited and my approval before it applied."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "Each step is safe on its own, and the rename comes last.",
+        "First, a pull request added the new name to the sign-in rules for the drain and the tracker, beside the old one, and removed nothing. It also let the guard's role table accept the new name for the tracker role.",
+        "Second, a host session planned the apply on a host and stopped unless the plan showed exactly two role updates and no destroys. I approved the apply from that session's chat.",
+        "Third, the host read the roles back from Vault. Only then did it rename the repository, on my word. The repository's numeric ID did not change, and the old name redirects.",
+        "The thread and the hosts coordinated through a journal that all of them read and write, so I relayed no message by hand. The thread posted the host step as one entry, and the host answered with the plan result and the read-back."
+      ],
+      "table": {
+        "caption": "Vault's trust list at each step",
+        "columns": [
+          "Step",
+          "Drain job's repository",
+          "Vault trusts"
+        ],
+        "rows": [
+          [
+            "Before",
+            "Old name",
+            "Old name only"
+          ],
+          [
+            "Bind both names",
+            "Old name",
+            "Old name and new name"
+          ],
+          [
+            "Rename",
+            "New name",
+            "Old name (kept) and new name"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "Result",
+      "paragraphs": [
+        "The apply plan showed 0 to add, 2 to change and 0 to destroy. After it, the drain's rule held 36 subjects, 4 of them for the new name, with every old-name subject kept. The tracker's rule held 4 subjects, 2 for the new name, both old-name subjects kept. The repository ID was unchanged after the rename. The drain's apply step succeeded on its first run after the rename, about two minutes after the rename."
+      ]
+    },
+    {
+      "heading": "Time saved",
+      "paragraphs": [
+        "The host acknowledged the step 40 seconds after I posted it, and the applied result came back 6 minutes and 11 seconds after the post. That time includes the host's plan and my go. It is one run.",
+        "For the old queue path, I read the ledger of host steps. Across 83 answered steps, the median time from ask to result was 30 minutes and the upper quartile was about 13 hours. Those times include waits for a host and for me, so the gap is not all transport.",
+        "The journal path keeps two delays. A host reads its entries every 5 minutes, which sets the floor for an answer, and the apply needs my go. As an estimate, not a measurement, each hop on the old path could also wait on a queue drain that runs every 10 minutes and on a mirror that lags by up to 10 minutes. One round trip could add up to about 20 minutes before any human reply."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "The drain's mirror step failed on the first run after the rename. Its Vault sign-in passed, and the error was a ledger bug (\"'str' object has no attribute 'get'\"), not a sign-in failure. I did not claim a clean run.",
+        "My status summary went stale while the host worked. I built it from the queue, which lags the live record, and the host's answers were already in the journal. I read the journal before a status report.",
+        "The tools in my cloud sessions address the old name through the redirect, and a sweep of the files that carry the old name is a separate change."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "When a name is part of a trust rule, a rename is a trust change. Add the new name beside the old, apply and read it back, and rename last. Dropping the old name is its own later step."
+      ]
+    }
+  ],
+  "skills": [
+    "Vault",
+    "OIDC",
+    "GitHub Actions",
+    "Change sequencing",
+    "Operations"
+  ],
+  "sources": [
+    "the merged pull request that bound both names and added the new name to the guard's role table, 2026-12-21",
+    "the host session's journal entries of 2026-12-21: plan, read-back and rename",
+    "the drain workflow runs after the rename",
+    "the host-step ledger in the desk repository, read on 2026-12-21 (83 answered steps)"
+  ]
+}
