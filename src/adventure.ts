@@ -79,11 +79,11 @@ export function adventurePage(assets: AdventureAssets | null = null): Page {
       <p class="max-w-[60ch]">My homelab is six layers high. Each chapter is one layer, what it does, and a case study that shows it working. The scene shows roles and counts only, so no name, address or port of the real lab is in it.</p>
       ${view}
       ${assets ? `<section class="toon-panel mt-s8" aria-labelledby="room-h">
-        <h2 id="room-h" class="mb-s3 mt-0 text-title2 font-bold">Walk the Data room</h2>
-        <p>One room, built live. Tap the floor to walk, tap a part to read what it does.</p>
-        <button type="button" data-room-go class="toon-btn inline-flex min-h-[44px] items-center">Enter the room</button>
+        <h2 id="room-h" class="mb-s3 mt-0 text-title2 font-bold">Walk the lab, room by room</h2>
+        <p>One room per layer, built live. Pick a room, tap the floor to walk, tap a part to read what it does.</p>
+        <div role="group" aria-label="Rooms" class="flex flex-wrap gap-s2"><button type="button" data-room-pick="hardware" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Hardware</button><button type="button" data-room-pick="platform" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Platform</button><button type="button" data-room-pick="data" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Data</button><button type="button" data-room-pick="identity" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Identity and edge</button><button type="button" data-room-pick="delivery" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Delivery</button><button type="button" data-room-pick="observability" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Observability</button><button type="button" data-room-pick="change" aria-pressed="false" class="toon-btn inline-flex min-h-[44px] items-center">Change</button></div>
         <div data-room hidden style="position:relative;width:100%;height:min(62vh,500px);margin-top:12px;border:3px solid currentColor;border-radius:14px;overflow:hidden"></div>
-        <h3 class="mb-s2 mt-s4 text-title3 font-bold">What is in the room</h3>
+        <h3 class="mb-s2 mt-s4 text-title3 font-bold">What is in the Data room</h3>
         <ul><li><strong>Databases:</strong> where the lab keeps its records, backed up every night.</li><li><strong>Object storage:</strong> files and archives.</li><li><strong>GPU worker:</strong> runs the model jobs, at night only.</li><li><strong>Backups:</strong> copies kept off the main machines.</li><li><strong>Server rack:</strong> a machine that runs lab services.</li><li><strong>Edge:</strong> where traffic enters the lab.</li></ul>
       </section>
       <section class="toon-panel mt-s8" aria-labelledby="legend-h">
