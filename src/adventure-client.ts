@@ -10,8 +10,8 @@ export function startRoom(root: ParentNode) {
   const host = root.querySelector<HTMLElement>('[data-room]'); const go = root.querySelector<HTMLButtonElement>('[data-room-go]');
   if (!host || !go || go.dataset.bound) return; go.dataset.bound = '1';
   go.addEventListener('click', async () => {
-    go.disabled = true; go.textContent = 'Loading the room...';
-    try { const m = await import('./adventure-room.ts'); host.hidden = false; await m.mountRoom(host); go.hidden = true; }
-    catch { go.disabled = false; go.textContent = 'The room did not load. Try again'; }
+    go.disabled = true; go.setAttribute('aria-live', 'polite'); go.textContent = 'Loading the room...';
+    try { const m = await import('./adventure-room.ts'); host.hidden = false; await m.mountRoom(host); go.hidden = true; host.focus(); }
+    catch { host.hidden = true; go.disabled = false; go.textContent = 'The room did not load. Try again'; }
   });
 }
