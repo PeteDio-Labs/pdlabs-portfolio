@@ -33,7 +33,7 @@ export const DOORS: [string, string][] = [['hardware', 'Hardware'], ['platform',
 const DOOR_COLOURS = ['#e0834a', '#3f5a61', '#6fa6dc', '#a99ad0', '#dca994', '#86c49b', '#c8744a'];
 
 export async function mountRoom(host: HTMLElement, first = 'lobby', opts?: RoomOpts) {
-  host.setAttribute('role', 'dialog'); host.setAttribute('aria-label', 'The lab as a 3D world. Press Read as text for the page version.'); host.tabIndex = -1;
+  host.setAttribute('role', 'dialog'); host.setAttribute('aria-modal', 'true'); host.setAttribute('aria-label', 'The lab as a 3D world. Press Escape or Read as text for the page version.'); host.tabIndex = -1;
   const W = () => host.clientWidth, H = () => host.clientHeight;
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -79,6 +79,7 @@ export async function mountRoom(host: HTMLElement, first = 'lobby', opts?: RoomO
     if (lobby) DOORS.forEach(([rid, label], i) => { const g = new THREE.Group(); const f = rb(.95, 2.5, .3, DOOR_COLOURS[i], .08); f.position.y = 1.25; const d = rb(.62, 2.1, .12, '#0a2a33', .05); d.position.set(0, 1.05, .16); g.add(f, d); g.position.set(-3.3 + i * 1.1, 0, -3.7); g.traverse((m) => { if ((m as THREE.Mesh).isMesh) m.userData.part = { n: `${i + 1}. ${label}`, t: `Door to the ${label} room.`, go: rid }; }); roomGroup.add(g); });
     current = id; back.hidden = lobby; fit(); lay.replaceChildren(); card.style.visibility = 'hidden';
     tags = r.tags.map(([t, x, y, z]) => { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:absolute;transform:translate(-50%,-50%);background:#f4f6ff;color:#0a2a33;border:2px solid #0a2a33;border-radius:20px;padding:2px 9px;white-space:nowrap'; lay.appendChild(d); return { d, v: new THREE.Vector3(x, y, z) }; });
+    rebuildKb(id, lobby ? DOORS.map(([rid, l], i): [string, string, string | undefined] => [`${i + 1}. ${l}`, `Door to the ${l} room.`, rid]) : [...new Map(r.puts.map((p): [string, [string, string, string | undefined]] => { const info = p[5] ? [p[5], p[6] ?? ''] : ROOM_PARTS[p[0]]; return [info?.[0] ?? p[0], [info?.[0] ?? p[0], info?.[1] ?? '', undefined]]; })).values()]);
     title.textContent = lobby ? 'The lab: seven doors' : `${r.label} room`; goal = new THREE.Vector3(2.2, 0, 3.2); av.position.set(2.2, 0, 3.2);
   };
   const card = document.createElement('div'); card.setAttribute('role', 'status'); card.style.cssText = 'position:absolute;left:10px;right:10px;bottom:10px;pointer-events:auto;background:#f4f6ff;color:#0a2a33;border:3px solid #0a2a33;border-radius:14px;padding:10px 14px;font:15px/1.35 system-ui;visibility:hidden'; host.appendChild(card);
@@ -95,6 +96,16 @@ export async function mountRoom(host: HTMLElement, first = 'lobby', opts?: RoomO
   const title = document.createElement('div'); title.style.cssText = 'position:absolute;top:10px;left:10px;background:#f0c4ae;color:#0a2a33;font:800 15px system-ui;padding:5px 12px;border:2px solid #f4f6ff;border-radius:10px;pointer-events:none'; host.appendChild(title);
   const bar = document.createElement('div'); bar.style.cssText = 'position:absolute;top:10px;right:10px;display:flex;gap:8px'; host.appendChild(bar);
   const mk = (label: string, fn: () => void) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = label; e.style.cssText = 'min-height:44px;padding:0 14px;border:2px solid #f4f6ff;border-radius:12px;background:#0a2a33;color:#f4f6ff;font:700 14px system-ui'; e.onclick = fn; bar.appendChild(e); return e; };
+  const KB_HIDE = 'position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
+  const kb = document.createElement('nav'); kb.setAttribute('aria-label', 'Rooms and parts, by keyboard'); kb.style.cssText = KB_HIDE; host.appendChild(kb);
+  kb.addEventListener('focusin', () => { kb.style.cssText = 'position:absolute;left:10px;top:64px;right:10px;max-height:55%;overflow:auto;background:#f4f6ff;color:#0a2a33;border:3px solid #0a2a33;border-radius:14px;padding:10px'; });
+  kb.addEventListener('focusout', () => setTimeout(() => { if (!kb.contains(document.activeElement)) kb.style.cssText = KB_HIDE; }, 0));
+  const kbBtn = (label: string, fn: () => void) => { const e = document.createElement('button'); e.type = 'button'; e.textContent = label; e.style.cssText = 'min-height:44px;margin:2px 6px 2px 0;padding:0 12px;border:2px solid #0a2a33;border-radius:10px;background:#fff;color:#0a2a33;font:600 14px system-ui'; e.onclick = fn; return e; };
+  const rebuildKb = (id: string, names: [string, string, string | undefined][]) => {
+    kb.replaceChildren(); const h1 = document.createElement('p'); h1.style.cssText = 'margin:0 0 4px;font:700 14px system-ui'; h1.textContent = 'Go to a room'; kb.appendChild(h1);
+    kb.append(kbBtn('Lobby', () => { void setRoom('lobby'); }), ...DOORS.map(([rid, l]) => kbBtn(l, () => { void setRoom(rid); })));
+    if (names.length) { const h2 = document.createElement('p'); h2.style.cssText = 'margin:8px 0 4px;font:700 14px system-ui'; h2.textContent = id === 'lobby' ? 'Doors' : 'Parts in this room'; kb.appendChild(h2); kb.append(...names.map(([n, t, go]) => kbBtn(n, () => show(n, t, go)))); }
+  };
   const back = mk('Lobby', () => { void setRoom('lobby'); }); back.hidden = true;
   mk('Read as text', () => { dispose(); opts?.onClose(); });
   const ray = new THREE.Raycaster(); const floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); let goal = new THREE.Vector3(2.2, 0, 3.2);
