@@ -74,7 +74,7 @@ if (!app.success) { for (const m of app.logs) console.error(m); throw new Error(
 console.log(`built app.js (${(await Bun.file(`${out}/app.js`).text()).length} bytes)`);
 
 if (adventureAssets) {
-  const adv = await Bun.build({ entrypoints: ['src/adventure-client.ts'], outdir: out, naming: 'adventure.js', target: 'browser', format: 'esm', minify: true });
+  const adv = await Bun.build({ entrypoints: ['src/adventure-client.ts'], outdir: out, naming: { entry: 'adventure.js', chunk: 'adventure-[name]-[hash].js' }, target: 'browser', format: 'esm', splitting: true, minify: true });
   if (!adv.success) { for (const m of adv.logs) console.error(m); throw new Error('Bun.build failed for adventure.js'); }
   for (const f of [adventureAssets.model, adventureAssets.still, ...Object.values(adventureAssets.layers)]) await Bun.write(`${out}${f}`, Bun.file(`public${f}`));
   console.log(`built adventure.js (${(await Bun.file(`${out}/adventure.js`).text()).length} bytes) and copied ${2 + layerIds.length} scene files`);
@@ -138,9 +138,17 @@ if (!css.includes('.toon-btn')) throw new Error('toonish.css has no components: 
 
 console.log(`built ${Object.keys(pages).length} pages and toonish.css (${css.length} bytes) into ${out}/`);
 
-// Size guard: a large image or font should fail the build, not ship. dist/ stays under the budget.
+// Size guard: a large image or font should fail the build, not ship. The site stays under one budget. The 3D scene (the engine
+// files and everything under adventure/) has its own, because it loads only on /adventure after a reader presses Explore.
 const MAX_DIST_BYTES = 2_200_000;
+const MAX_SCENE_BYTES = 3_500_000;
 let total = 0;
-for (const f of new Bun.Glob('**/*').scanSync({ cwd: out, dot: true })) total += Bun.file(`${out}/${f}`).size;
+let scene = 0;
+for (const f of new Bun.Glob('**/*').scanSync({ cwd: out, dot: true })) {
+  const n = Bun.file(`${out}/${f}`).size;
+  if (f.startsWith('adventure/') || /^adventure[^/]*\.js$/.test(f)) scene += n;
+  else total += n;
+}
 if (total > MAX_DIST_BYTES) throw new Error(`dist/ is ${total} bytes, over the ${MAX_DIST_BYTES} byte budget`);
-console.log(`dist/ is ${total} bytes (budget ${MAX_DIST_BYTES})`);
+if (scene > MAX_SCENE_BYTES) throw new Error(`the 3D scene is ${scene} bytes, over the ${MAX_SCENE_BYTES} byte budget`);
+console.log(`dist/ is ${total} bytes (budget ${MAX_DIST_BYTES}), and the 3D scene is ${scene} bytes (budget ${MAX_SCENE_BYTES})`);
