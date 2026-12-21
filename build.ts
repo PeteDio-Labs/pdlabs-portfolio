@@ -1,6 +1,8 @@
 // Builds the static site into dist/: renders every page, then compiles Tailwind over the
 // page sources. Exits non-zero when any step fails or a page is missing from the output.
 import { mkdir, rm } from 'node:fs/promises';
+import { adventurePage, type AdventureAssets } from './src/adventure.ts';
+import { existsSync } from 'node:fs';
 import { aboutPage, kitMoved, landingPage, legalPage, notFoundPage, studyPage, workPage, analytics } from './src/pages.ts';
 import { document as render } from './src/document.tsx';
 import { site, studies, fit } from './src/content.ts';
@@ -14,9 +16,19 @@ await mkdir(`${out}/work`, { recursive: true });
 
 // Every route is a real file, so a deep link and a refresh work on S3 and CloudFront with no rewrite, and a crawler reads
 // the page without running a script. The app hydrates the same markup and routes on the client from there.
+// The 3D scene is optional: the page reads every chapter in words with no model. The model, the whole-lab still and one still
+// per layer must all exist under public/adventure/ for the viewer to appear, so a half-copied set never ships a broken viewer.
+const layerIds = ['hardware', 'platform', 'data', 'identity_edge', 'delivery', 'change'];
+const haveAll = existsSync('public/adventure/lab.glb') && existsSync('public/adventure/lab.png') && layerIds.every((l) => existsSync(`public/adventure/${l}.png`));
+const adventureAssets: AdventureAssets | null = haveAll
+  ? { model: '/adventure/lab.glb', still: '/adventure/lab.png', layers: Object.fromEntries(layerIds.map((l) => [l, `/adventure/${l}.png`])) }
+  : null;
+console.log(adventureAssets ? 'adventure: 3D scene found, building the viewer' : 'adventure: no 3D scene in public/adventure, building the text version only');
+
 const pages: Record<string, string> = {
   'index.html': render(landingPage()),
   'about.html': render(aboutPage()),
+  'adventure.html': render(adventurePage(adventureAssets)),
   'work.html': render(workPage()),
   'ui.html': kitMoved(),
   'privacy.html': render(legalPage('privacy')),
@@ -60,6 +72,13 @@ export const featured = d.featured, latest = d.latest, tags = d.tags;`,
 });
 if (!app.success) { for (const m of app.logs) console.error(m); throw new Error('Bun.build failed for the client bundle'); }
 console.log(`built app.js (${(await Bun.file(`${out}/app.js`).text()).length} bytes)`);
+
+if (adventureAssets) {
+  const adv = await Bun.build({ entrypoints: ['src/adventure-client.ts'], outdir: out, naming: { entry: 'adventure.js', chunk: 'adventure-[name]-[hash].js' }, target: 'browser', format: 'esm', splitting: true, minify: true });
+  if (!adv.success) { for (const m of adv.logs) console.error(m); throw new Error('Bun.build failed for adventure.js'); }
+  for (const f of [adventureAssets.model, adventureAssets.still, ...Object.values(adventureAssets.layers)]) await Bun.write(`${out}${f}`, Bun.file(`public${f}`));
+  console.log(`built adventure.js (${(await Bun.file(`${out}/adventure.js`).text()).length} bytes) and copied ${2 + layerIds.length} scene files`);
+}
 
 // The same data as one file, for anything that wants the list without scraping HTML. Bodies stay out.
 await Bun.write(
@@ -119,9 +138,17 @@ if (!css.includes('.toon-btn')) throw new Error('toonish.css has no components: 
 
 console.log(`built ${Object.keys(pages).length} pages and toonish.css (${css.length} bytes) into ${out}/`);
 
-// Size guard: a large image or font should fail the build, not ship. dist/ stays under the budget.
+// Size guard: a large image or font should fail the build, not ship. The site stays under one budget. The 3D scene (the engine
+// files and everything under adventure/) has its own, because it loads only on /adventure after a reader presses Explore.
 const MAX_DIST_BYTES = 2_200_000;
+const MAX_SCENE_BYTES = 3_500_000;
 let total = 0;
-for (const f of new Bun.Glob('**/*').scanSync({ cwd: out, dot: true })) total += Bun.file(`${out}/${f}`).size;
+let scene = 0;
+for (const f of new Bun.Glob('**/*').scanSync({ cwd: out, dot: true })) {
+  const n = Bun.file(`${out}/${f}`).size;
+  if (f.startsWith('adventure/') || /^adventure[^/]*\.js$/.test(f)) scene += n;
+  else total += n;
+}
 if (total > MAX_DIST_BYTES) throw new Error(`dist/ is ${total} bytes, over the ${MAX_DIST_BYTES} byte budget`);
-console.log(`dist/ is ${total} bytes (budget ${MAX_DIST_BYTES})`);
+if (scene > MAX_SCENE_BYTES) throw new Error(`the 3D scene is ${scene} bytes, over the ${MAX_SCENE_BYTES} byte budget`);
+console.log(`dist/ is ${total} bytes (budget ${MAX_DIST_BYTES}), and the 3D scene is ${scene} bytes (budget ${MAX_SCENE_BYTES})`);

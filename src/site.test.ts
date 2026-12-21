@@ -1,5 +1,6 @@
 import { test, expect } from 'bun:test';
 import { esc } from './html.ts';
+import { CHAPTERS, adventurePage } from './adventure.ts';
 import { LOST, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
 import { document as render } from './document.tsx';
 import { llmsTxt, robotsTxt, sitemapFiles, sitemapXml } from './seo.ts';
@@ -667,4 +668,20 @@ test('the build chip shows on a staging build with its commit and never on produ
   expect(run({})).not.toContain('toon-build');
   expect(run({ BUILD_ENV: 'production', BUILD_SHA: 'c6329d4' })).not.toContain('toon-build');
   expect(run({ BUILD_ENV: 'staging', BUILD_SHA: 'c6329d4aaaa' })).toContain('<aside class="toon-build" aria-label="Build" data-toon-build="staging">staging build <code>c6329d4</code></aside>');
+});
+
+test('adventure: six chapters, one per layer, and each link goes to a study that exists', () => {
+  expect(CHAPTERS.map((c) => c.id)).toEqual(['hardware', 'platform', 'data', 'identity_edge', 'delivery', 'change']);
+  const html = adventurePage().body;
+  expect((html.match(/<h2 id="ch-/g) ?? []).length).toBe(6);
+  for (const c of CHAPTERS) if (c.study) expect(html).toContain(`href="/work/${c.study}.html"`);
+  expect(pageFor('/adventure.html')?.remote).toBe(true);
+});
+
+test('adventure: with no scene the page is text only, and with a scene it holds one viewer and no private detail', () => {
+  expect(adventurePage(null).body).not.toContain('toon-viewer3d');
+  const assets = { model: '/adventure/lab.glb', still: '/adventure/lab.png', layers: Object.fromEntries(CHAPTERS.map((c) => [c.id, `/adventure/${c.id}.png`])) };
+  const html = adventurePage(assets).body;
+  expect((html.match(/class="toon-viewer3d/g) ?? []).length).toBeGreaterThanOrEqual(1);
+  expect(html).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\bpve\d|\.ts\.net|\bvmid\b/i);
 });

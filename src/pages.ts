@@ -4,6 +4,7 @@ import { SERVICE_ICONS } from './illustrations/service-icons.ts';
 import { thumb } from './illustrations/thumbs.ts';
 import { hybridDiagram, hybridDiagramTall } from './illustrations/hybrid.ts';
 import { legalPages, legalUpdated } from './legal.ts';
+import { adventurePage } from './adventure.ts';
 import { site, studies, featured, fit, type Accent, type CaseStudy, type DataTable } from './content.ts';
 
 /** A section heading in the display type. */
@@ -539,6 +540,7 @@ export function pageFor(pathname: string): Page | undefined {
   if (path === '/') return landingPage();
   if (path === '/work') return workPage();
   if (path === '/about') return aboutPage();
+  if (path === '/adventure') return adventurePage();
   if (path === '/privacy' || path === '/terms') return legalPage(path.slice(1) as 'privacy' | 'terms');
   if (path === '/404') return notFoundPage();
   const m = path.match(/^\/work\/([^/]+)$/);
