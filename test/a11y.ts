@@ -21,7 +21,7 @@ const server = Bun.serve({
 
 const pages = ['/', '/about.html', '/adventure.html', '/work.html', '/privacy.html', '/terms.html', '/no-such-page', ...(await Array.fromAsync(new Bun.Glob('work/*.html').scan(root))).sort().map((f) => `/${f}`)];
 const fail: string[] = [];
-let rules = 0, runs = 0, links = 0, measured = 0, modalRuns = 0, worldRuns = 0, spaRuns = 0, spaSteps = 0;
+let rules = 0, runs = 0, links = 0, measured = 0, modalRuns = 0, worldRuns = 0, textRuns = 0, spaRuns = 0, spaSteps = 0;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 try {
   for (const [w, h] of [[390, 844], [1280, 800]] as const) {
@@ -40,13 +40,17 @@ try {
       await p.keyboard.press('Tab');
       if (world) {
         // The open world is a modal: the first tab stop is inside it, the page behind it is inert, and Read as text closes it.
-        const inside = await p.evaluate(() => !!document.activeElement?.closest('[data-room][role=dialog]') && document.querySelector('a.toon-skip')?.closest('[inert]') !== null);
+        const inside = await p.evaluate(() => !!document.activeElement?.closest('[data-room][role=dialog]') && !!document.querySelector('a.toon-skip')?.closest('[inert]'));
         if (!inside) fail.push(`${path} @${w}: with the 3D world open, the first tab stop is not inside it, or the page behind it is not inert`);
         await p.locator('[data-room]').getByRole('button', { name: 'Read as text' }).click();
         if (await p.locator('[data-room]').count()) fail.push(`${path} @${w}: Read as text did not close the 3D world`);
         if (await p.locator('[inert]').count()) fail.push(`${path} @${w}: the page stayed inert after the 3D world closed`);
         // The text version is its own page state (?text): it keeps the skip-link rule like every other page.
         await p.goto(server.url.origin + path + '?text', { waitUntil: 'load' });
+        await p.addScriptTag({ url: '/__axe.js' });
+        const tx = await p.evaluate(() => (window as any).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
+        textRuns++; rules += tx.passes.length;
+        for (const v of tx.violations) fail.push(`${path}?text @${w}: ${v.id} (${v.nodes.length}): ${v.help}; first ${v.nodes[0].target.join(' ')}: ${v.nodes[0].any[0]?.message ?? v.nodes[0].failureSummary ?? ''}`.slice(0, 400));
         await p.keyboard.press('Tab');
       }
       const first = await p.evaluate(() => document.activeElement?.getAttribute('href') + ' ' + document.activeElement?.className);
@@ -114,7 +118,7 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' });
   for (const path of pages) {
     const p = await ctx.newPage();
-    await p.goto(server.url.origin + path, { waitUntil: 'load' });
+    await p.goto(server.url.origin + path + (path === '/adventure.html' ? '?text' : ''), { waitUntil: 'load' });
     const sw = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (sw > 0) fail.push(`${path} @320: scrolls sideways by ${sw}px`);
     // The page wrapper clips sideways overflow, so a cut-off block adds no scroll width and the line above cannot see it.
@@ -153,6 +157,6 @@ try {
   await browser.close();
   server.stop(true);
 }
-console.log(`a11y: read ${pages.length} pages in ${runs} axe runs (390 and 1280 px) plus ${modalRuns} with the Privacy modal open and ${worldRuns} with the 3D world open, resolved ${links} internal links, routed ${spaSteps} client-side navigations and ran axe on ${spaRuns} of them, and measured ${measured} elements for reflow at 320 px; ${rules} rule passes, ${fail.length} failures`);
-if (runs !== pages.length * 2 || pages.length < 10 || modalRuns !== 2 || worldRuns !== 2 || spaRuns !== 8 || links < pages.length || measured < pages.length * 10) { console.error(`a11y check read too little: ${runs} runs over ${pages.length} pages, ${links} links, ${measured} elements measured`); process.exit(1); }
+console.log(`a11y: read ${pages.length} pages in ${runs} axe runs (390 and 1280 px) X with the 3D world open and ${textRuns} on its text version, resolved ${links} internal links, routed ${spaSteps} client-side navigations and ran axe on ${spaRuns} of them, and measured ${measured} elements for reflow at 320 px; ${rules} rule passes, ${fail.length} failures`);
+if (runs !== pages.length * 2 || pages.length < 10 || modalRuns !== 2 || worldRuns !== 2 || textRuns !== 2 || spaRuns !== 8 || links < pages.length || measured < pages.length * 10) { console.error(`a11y check read too little: ${runs} runs over ${pages.length} pages, ${links} links, ${measured} elements measured`); process.exit(1); }
 if (fail.length) { console.error('a11y check FAILED:\n- ' + fail.join('\n- ')); process.exit(1); }
