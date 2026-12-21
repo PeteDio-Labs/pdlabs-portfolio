@@ -77,6 +77,8 @@ if (adventureAssets) {
   const adv = await Bun.build({ entrypoints: ['src/adventure-client.ts'], outdir: out, naming: { entry: 'adventure.js', chunk: 'adventure-[name]-[hash].js' }, target: 'browser', format: 'esm', splitting: true, minify: true });
   if (!adv.success) { for (const m of adv.logs) console.error(m); throw new Error('Bun.build failed for adventure.js'); }
   for (const f of [adventureAssets.model, adventureAssets.still, ...Object.values(adventureAssets.layers)]) await Bun.write(`${out}${f}`, Bun.file(`public${f}`));
+  for (const f of new Bun.Glob('**/*').scanSync({ cwd: 'public/adventure/models' })) await Bun.write(`${out}/adventure/models/${f}`, Bun.file(`public/adventure/models/${f}`));
+  for (const f of ['draco_decoder.js', 'draco_decoder.wasm', 'draco_wasm_wrapper.js']) await Bun.write(`${out}/adventure/draco/${f}`, Bun.file(`node_modules/three/examples/jsm/libs/draco/gltf/${f}`));
   console.log(`built adventure.js (${(await Bun.file(`${out}/adventure.js`).text()).length} bytes) and copied ${2 + layerIds.length} scene files`);
 }
 
@@ -141,7 +143,7 @@ console.log(`built ${Object.keys(pages).length} pages and toonish.css (${css.len
 // Size guard: a large image or font should fail the build, not ship. The site stays under one budget. The 3D scene (the engine
 // files and everything under adventure/) has its own, because it loads only on /adventure after a reader presses Explore.
 const MAX_DIST_BYTES = 2_200_000;
-const MAX_SCENE_BYTES = 3_500_000;
+const MAX_SCENE_BYTES = 4_200_000;
 let total = 0;
 let scene = 0;
 for (const f of new Bun.Glob('**/*').scanSync({ cwd: out, dot: true })) {
