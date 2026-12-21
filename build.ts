@@ -100,7 +100,7 @@ if (fontFiles.length < 4) throw new Error(`expected 4 font files in ${fontDir}, 
 for (const f of fontFiles) await Bun.write(`${out}/fonts/${f}`, Bun.file(`${fontDir}/${f}`));
 console.log(`copied ${fontFiles.length} kit font(s)`);
 await Bun.write(`${out}/site.webmanifest`, JSON.stringify({
-  name: 'pdlab', short_name: 'pdlab', start_url: '/', display: 'standalone', background_color: '#0c1240', theme_color: '#0c1240',
+  name: 'pdlab', short_name: 'pdlab', start_url: '/', display: 'standalone', background_color: '#0a2a33', theme_color: '#0a2a33',
   icons: [{ src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }, { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
 }) + '\n');
 await Bun.write(`${out}/.well-known/security.txt`, `Contact: mailto:privacy@pdlab.dev\nExpires: ${new Date(Date.now() + 365 * 86400000).toISOString()}\nPreferred-Languages: en\nCanonical: https://pdlab.dev/.well-known/security.txt\n`);
