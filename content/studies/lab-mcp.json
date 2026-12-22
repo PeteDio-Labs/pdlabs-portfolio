@@ -50,6 +50,16 @@
       ]
     }
   ],
-  "skills": ["Agent tool design", "Least privilege", "Model Context Protocol", "Code review"],
-  "sources": ["the lab MCP server's tests, a live check of its refusal, and the review notes"]
+  "skills": [
+    "Agent tool design",
+    "Least privilege",
+    "Model Context Protocol",
+    "Code review"
+  ],
+  "sources": [
+    "the lab MCP server's tests, a live check of its refusal, and the review notes"
+  ],
+  "tracks": [
+    "B"
+  ]
 }
