@@ -93,7 +93,7 @@
         "The rule was filed as a digest, not a direct message, so nobody was paged. That is the main failure in this story. The stack noticed, and it did not tell me loudly enough.",
         "The cause was the watch's own alert. A protected Vault apply produced dozens of findings, the message was longer than the hub accepts, and the hub answered HTTP 400. The watch kept its window unread, so each later run failed the same way.",
         "The fix merged as petedio-iac#1060 at 19:41 UTC. It cuts the message to the hub's limit and turns a stalled watch into a direct message. The first good run started at 19:45:26 UTC.",
-        "That run read the log from 17:00:56 to 19:42:26 UTC, so it covered the whole gap. It judged 2,849 requests, 806 of them privileged writes, and reported 41 findings. It also said 4 lines did not parse and 4 cut lines were not judged from their first part. The reread is therefore not complete to the last line."
+        "That run read the log from 17:00:56 to 19:42:26 UTC, so it covered the whole gap. It judged 2,849 requests, 806 of them privileged writes, and reported 41 findings. It found no unexpected privileged write or root token use: all 806 privileged writes belonged to the approved apply. 4 unparsed and 4 cut lines were not judged, and nobody has read them yet."
       ]
     },
     {
