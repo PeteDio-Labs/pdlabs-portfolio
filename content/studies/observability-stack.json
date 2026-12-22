@@ -93,7 +93,7 @@
         "The rule was filed as a digest, not a direct message, so nobody was paged. That is the main failure in this story. The stack noticed, and it did not tell me loudly enough.",
         "The cause was the watch's own alert. A protected Vault apply produced dozens of findings, the message was longer than the hub accepts, and the hub answered HTTP 400. The watch kept its window unread, so each later run failed the same way.",
         "The fix merged as petedio-iac#1060 at 19:41 UTC. It cuts the message to the hub's limit and turns a stalled watch into a direct message. The first good run started at 19:45:26 UTC.",
-        "That run read the log from 17:00:56 to 19:42:26 UTC, so it covered the whole gap. It judged 2,849 requests, 806 of them privileged writes, and reported 41 findings. It found no unexpected privileged write or root token use: all 806 privileged writes belonged to the approved apply. 4 unparsed and 4 cut lines were not judged, and nobody has read them yet."
+        "That run read the log from 17:00:56 to 19:42:26 UTC, so it covered the whole gap. It judged 2,849 requests, 806 of them privileged writes, and reported 41 findings. It found no unexpected privileged write or root token use: all 806 privileged writes belonged to the approved apply. The run did not judge 8 lines: 4 cut lines that it also counted as unparsed. A host session found those 4 lines later the same day. They were request and response entries for 2 writes to sign-in roles by the protected apply role, with no unknown caller. That match joins cut lines by timestamp, which the watch itself does not trust, so treat it as strong evidence and not proof."
       ]
     },
     {
@@ -142,7 +142,8 @@
     "Lab alert log entry AL-RH56X (rule vault-audit-watch-stale, 2026-12-22T18:31:26Z, value 1649.582, severity digest), read 2026-12-22",
     "Lab journal entry b-bella-gaps-r3: the watch unit's journal, 17:50 to 19:30 UTC, read by a host session 2026-12-22",
     "petedio-iac#1060 (merged 2026-12-22T19:41:34Z) and ansible/roles/metric-alerts/defaults/main.yml, read 2026-12-22",
-    "Lab journal entry b-bella-auditgap-r1: the first good run of the watch after the fix, summary line read by a host session 2026-12-22"
+    "Lab journal entry b-bella-auditgap-r1: the first good run of the watch after the fix, summary line read by a host session 2026-12-22",
+    "Lab journal entry b-bella-auditlines-r1: the 8 unjudged lines, found by a re-run of the watch and a timestamp join, read 2026-12-22"
   ],
   "tracks": [
     "A"
