@@ -118,5 +118,8 @@
     "Terraform",
     "Data masking",
     "Bun and TypeScript"
+  ],
+  "tracks": [
+    "A"
   ]
 }

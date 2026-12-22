@@ -128,5 +128,8 @@
     "Prometheus targets and rules APIs, Grafana search API and Loki count queries on the metrics host, read 2026-12-22 16:19 to 16:20 UTC by a host session and logged in the Lab journal",
     "Loki count queries (host session, 2026-12-22 16:19 UTC, logged in the Lab journal) and the Uptime Kuma monitor read, 2026-12-22 about 16:25 UTC",
     "Incident note for 2026-11-08, media pools suspended, in the vault"
+  ],
+  "tracks": [
+    "A"
   ]
 }

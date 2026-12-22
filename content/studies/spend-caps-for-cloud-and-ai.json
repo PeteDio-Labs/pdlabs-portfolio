@@ -64,5 +64,8 @@
     "FinOps",
     "Terraform",
     "Risk management"
+  ],
+  "tracks": [
+    "B"
   ]
 }

@@ -143,5 +143,8 @@
     "reflex src/lab/tools/notifyPedro.test.ts, 15 tests passing, run 2026-12-22",
     "journal entry b-proofbank-1-e, host session read of the service log, 2026-12-22 16:19 to 16:21 UTC",
     "reflex commit 3e1f5db, 14 tools renamed verb-first, 16 aliases in source at 1e6c8e2"
+  ],
+  "tracks": [
+    "B"
   ]
 }

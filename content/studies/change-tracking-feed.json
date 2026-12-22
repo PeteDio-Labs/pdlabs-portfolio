@@ -91,5 +91,9 @@
     "the change report's output of 2026-12-22, run from the registry repository",
     "the lab tool what_changed, 30-day and 7-day reads of 2026-12-22 (632 lines each)",
     "GitHub Actions run 51047482959 of lab-action playbook_apply services/configure-warehouse.yml, created 11:36 UTC and finished 13:23 UTC on 2026-12-22, read on 2026-12-22"
+  ],
+  "tracks": [
+    "A",
+    "C"
   ]
 }
