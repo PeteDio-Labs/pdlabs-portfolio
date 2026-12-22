@@ -4,6 +4,7 @@ import { SERVICE_ICONS } from './illustrations/service-icons.ts';
 import { thumb } from './illustrations/thumbs.ts';
 import { hybridDiagram, hybridDiagramTall } from './illustrations/hybrid.ts';
 import { legalPages, legalUpdated } from './legal.ts';
+import { ROLES, type Role } from './roles.ts';
 import { site, studies, featured, fit, type Accent, type CaseStudy, type DataTable } from './content.ts';
 
 /** A section heading in the display type. */
@@ -31,7 +32,7 @@ export interface Page {
   title: string;
   description: string;
   /** The main-nav item to mark as the current page. */
-  current?: 'Home' | 'Work' | 'About';
+  current?: 'Home' | 'Work' | 'Roles' | 'About';
   /** True for a page whose body the browser fetches from the page's own file instead of carrying it. Reading `body` on such a page builds it, so only the build does. */
   remote?: boolean;
   /** `html` is a string body, `work` is the sortable list (a Preact component), `lost` is the 404 card. */
@@ -152,6 +153,13 @@ export function landingPage(): Page {
     </section>
 
     <div class="mt-s8">${proof}</div>
+
+    <section id="roles" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="roles-h">
+      ${kicker('R', 'Hiring?')}
+      <h2 id="roles-h" class="mb-s3 mt-s4 text-display2">Pick the role you hire for</h2>
+      <p class="mb-s6 mt-0 max-w-[52ch] text-title3">Each role has its own page with the case studies that fit it.</p>
+      <div class="grid gap-s8 md:grid-cols-3 md:gap-s6">${ROLES.map((r) => `<div class="min-w-0">${roleCover(r, 'h3', roleHref(r))}</div>`).join('')}</div>
+    </section>
 
     <section id="work" class="relative mt-16 scroll-mt-8 md:mt-24" aria-labelledby="work-h">
       ${sfx('SHIP!', 'blue', { size: 'lg', ghost: true, cls: 'absolute -top-[3.5rem] right-s2 text-[3.25rem] md:-top-[5.75rem] md:right-s6 md:text-[5rem]' })}
@@ -529,11 +537,59 @@ export function legalPage(slug: 'privacy' | 'terms'): Page {
 }
 
 
+
+/** The comic cover for one role: a halftone paper panel, the role's letter, its name and its line. A link when `href` is set. */
+const roleCover = (r: Role, h: 'h1' | 'h2' | 'h3', href = '') => `
+  <${href ? 'a' : 'div'} ${href ? `href="${href}" ` : ''}class="relative block overflow-hidden rounded-[6px] border-4 border-toon-ink bg-toon-paper p-s5 text-toon-ink no-underline [background-image:radial-gradient(${HEX[r.accent]}_22%,transparent_24%)] [background-size:16px_16px] md:p-s6" style="box-shadow:10px 10px 0 ${HEX[r.accent]}" data-role-cover="${r.slug}">
+    <span aria-hidden="true" class="block font-comic text-[6.5rem] leading-[.85] md:text-[8rem]" style="color:${HEX[r.accent]};-webkit-text-stroke:3px #061a20;text-shadow:5px 5px 0 #061a20">${r.letter}</span>
+    <${h} class="m-0 mt-s2 text-title1 font-bold leading-tight"><span class="rounded bg-toon-paper px-1">${esc(r.name)}</span></${h}>
+    <p class="m-0 mt-s3 max-w-[46ch] rounded bg-toon-paper px-1 text-title3 font-semibold">${esc(r.line)}</p>
+    ${href ? `<span class="mt-s4 inline-flex min-h-[44px] items-center rounded bg-toon-paper px-1 font-bold underline">See the ${esc(r.short.toLowerCase())} studies<span class="sr-only">, a page of ${roleStudies(r).length} case studies</span></span>` : ''}
+  </${href ? 'a' : 'div'}>`;
+
+/** The studies on a role's page: every study whose `tracks` names the role's letter, newest first, capped at six. Until a study carries `tracks`, the role's seeded list stands in. */
+export const roleStudies = (r: Role, all: CaseStudy[] = studies): CaseStudy[] => {
+  const tracked = all.filter((s) => s.tracks?.includes(r.letter)).sort((a, b) => b.date.localeCompare(a.date));
+  return tracked.length ? tracked.slice(0, 6) : r.studies.map(bySlug);
+};
+
+const roleHref = (r: Role) => `/roles/${r.slug}.html`;
+
+export function rolesPage(): Page {
+  const body = `
+    <section class="pt-s4 sm:pt-s6" aria-labelledby="roles-h">
+      ${kicker('R', 'Roles')}
+      <h1 id="roles-h" class="mb-s3 mt-s4 text-display2">Pick the role you hire for</h1>
+      <p class="mb-s6 mt-0 max-w-[52ch] text-title3">One page for each role, with the studies that matter most to it. The studies are the same ones as on the work page.</p>
+      <div class="grid gap-s8 md:grid-cols-3 md:gap-s6">${ROLES.map((r) => `<div class="min-w-0">${roleCover(r, 'h2', roleHref(r))}</div>`).join('')}</div>
+    </section>`;
+  return { path: '/roles.html', title: 'Roles', current: 'Roles', kind: 'html', description: `Pedro Delgadillo's case studies grouped by the three roles he applies for: ${ROLES.map((r) => r.name).join(', ')}.`, body };
+}
+
+export function rolePage(r: Role): Page {
+  const list = roleStudies(r);
+  const body = `
+    <section class="pt-s4 sm:pt-s6" aria-labelledby="role-h">
+      <p class="m-0"><a class="toon-link inline-flex min-h-[44px] items-center" href="/roles.html">All roles</a></p>
+      <div class="-rotate-1 mt-s2">${roleCover(r, 'h1').replace('<h1 class="', '<h1 id="role-h" class="')}</div>
+    </section>
+    <section class="mt-s10" aria-labelledby="role-studies-h">
+      <h2 id="role-studies-h" class="mb-s6 text-title1 font-bold">${list.length} studies for this role</h2>
+      <div class="grid gap-s6 md:grid-cols-2">${list.map((s, i) => studyCard(s, i, '', 'h3')).join('')}</div>
+      <p class="mt-s6"><a class="toon-btn w-full text-center sm:w-auto" href="/work.html">All ${studies.length} case studies</a></p>
+    </section>`;
+  return { path: roleHref(r), title: r.name, current: 'Roles', kind: 'html', description: `${r.line} ${list.length} case studies chosen for ${r.name.toLowerCase()} roles.`, body };
+}
+
 /** Every page the app and the build know, by path. The 404 is not here: it answers any other path. */
 export function pageFor(pathname: string): Page | undefined {
   const path = pathname.replace(/\/+$/, '').replace(/\.html$/, '') || '/';
   if (path === '/') return landingPage();
   if (path === '/work') return workPage();
+  if (path === '/roles') return rolesPage();
+  const rm = path.match(/^\/roles\/([^/]+)$/);
+  const role = rm && ROLES.find((x) => x.slug === rm[1]);
+  if (role) return rolePage(role);
   if (path === '/about') return aboutPage();
   if (path === '/privacy' || path === '/terms') return legalPage(path.slice(1) as 'privacy' | 'terms');
   if (path === '/404') return notFoundPage();
