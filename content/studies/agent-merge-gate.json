@@ -72,7 +72,7 @@
       "paragraphs": [
         "Across the eight repositories in scope, 1,219 pull requests had merged by 13 November 2026, out of 1,284 opened. The week of 19 October was the first peak: 209 opened and 207 merged. The week after fell to 31 opened and 26 merged, and the week of 2 November reached 230 opened and 211 merged.",
         "Weeks run Monday to Sunday in US Eastern time, and I read the counts from GitHub search. Most of these pull requests carry an agent author or footer, but that is a heuristic, because an agent's pull request can come from my own login. The swings show a peak is not a steady rate. Throughput is the measure here, not quality.",
-        "I counted merged pull requests per week again on 2026-12-22, over the whole PeteDio-Labs organization instead of the eight repositories above. The query for each week was 'is:pr is:merged org:PeteDio-Labs merged:<Monday>..<Sunday>', with weeks running Monday to Sunday in UTC. The week of 2026-11-09 was the record so far, with 247 merges. The week before it had 238. The week of 2026-12-21, still in progress when I read it, already had 245, so it may pass that record."
+        "I counted merged pull requests per week again on 2026-12-22, over the whole PeteDio-Labs organization instead of the eight repositories above. The query for each week was 'is:pr is:merged org:PeteDio-Labs merged:<Monday>..<Sunday>', with weeks running Monday to Sunday in UTC, and I ran it twice, at about 16:50 and 17:10 UTC. The week of 2026-11-09 had 247 merges and the week before it had 238, and both counts were the same on the second run. The week of 2026-12-21 was still in progress: it had 245 at the first run and 249 at 17:10 UTC. That is already above 247, so the record week is now the current one, and it can still move."
       ],
       "table": {
         "caption": "Merged pull requests per week, organization-wide, read on 2026-12-22",
@@ -82,8 +82,8 @@
         ],
         "rows": [
           [
-            "2026-12-21 to 2026-12-27 (in progress)",
-            "245"
+            "2026-12-21 to 2026-12-27 (in progress; 245 at 16:50 UTC, 249 at 17:10 UTC)",
+            "249"
           ],
           [
             "2026-12-14 to 2026-12-20",
@@ -106,7 +106,7 @@
             "151"
           ],
           [
-            "2026-11-09 to 2026-11-15 (record so far)",
+            "2026-11-09 to 2026-11-15 (highest completed week)",
             "247"
           ],
           [
@@ -144,7 +144,7 @@
     "petedio-vault Archive/claude-loop.md (the 405 and 200 test of 12 September; retirement on 30 September)",
     "GitHub search over the eight in-scope repositories, read 2026-11-13 19:20Z: 1,219 merged and 1,284 opened in total; weekly counts in US Eastern time",
     "petedio-pm docs/outbox.md and the project's merge and reviewer rules (2026-11-07)",
-    "GitHub search, one query per week, read 2026-12-22: 8 weeks, 8 searches, 1,277 merged pull requests in all"
+    "GitHub search, one query per week, read 2026-12-22: 8 weeks, 8 searches, 1,277 merged pull requests in all at the first run"
   ],
   "tracks": [
     "C"
