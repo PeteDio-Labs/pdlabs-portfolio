@@ -7,15 +7,17 @@
     "thalamus#12 (merged 2026-12-22T02:29:49Z), read on 2026-12-22: src/llm/emitter.ts",
     "petedio-iac#982, #1001, #1006, #1008, #1017, #1028 and #1041, merge times read on 2026-12-22",
     "petedio-iac workflow run 51047482959 (configure-warehouse, playbook_apply): run success 2026-12-22T11:38:56Z, apply job success 2026-12-22T13:23:36Z",
-    "Lab journal entry b-proofbank-1-a, read-only queries on the warehouse host between 2026-12-22T16:19:29Z and 16:19:52Z"
+    "petedio-iac workflow run 51127173912 (lab_probe warehouse), created 2026-12-22T17:46:29Z, job log read 2026-12-22: row counts, host count, disk bytes, query time, five-minute rows, tap health, topic end offset",
+    "medulla#6 (merged 2026-12-22T17:43:14Z) and medulla#7 (merged 2026-12-22T17:49:04Z), PR descriptions and diffs read 2026-12-22",
+    "medulla sql/001_raw_lab_logs.sql and sql/002_raw_llm_calls.sql on main: 90-day TTL lines, read 2026-12-22"
   ],
   "title": "Building a Kafka and ClickHouse log warehouse, and what it holds so far",
   "tag": "Data",
   "accent": "violet",
-  "summary": "I built a pipeline that copies Lab logs and model call records through Kafka into ClickHouse. The code, the tests and the host deploy are done. The feeds are not flowing yet, so the warehouse holds no rows.",
+  "summary": "I built a pipeline that copies Lab logs through Kafka into ClickHouse. A read-only probe on 2026-12-22 found 51,838 log rows from 16 hosts in the warehouse and none in the dead-letter table. The model-call feed is still empty.",
   "stat": {
-    "value": "28",
-    "label": "tests passing in the pipeline repo, 13 of them proving a secret is masked, run on 2026-12-22. The warehouse held 0 rows when read."
+    "value": "51,838",
+    "label": "log rows in the warehouse from 16 hosts, read by a read-only probe on 2026-12-22 at about 17:48 UTC. The model-call table held 0 rows."
   },
   "sections": [
     {
@@ -81,31 +83,73 @@
       "paragraphs": [
         "The pipeline repo has 28 passing tests, run with bun test against main on 2026-12-22. Thirteen of them feed a secret-shaped string to the masking code and assert the secret is absent from the output. The canaries are built at run time, so no secret sits in the repo.",
         "The warehouse role applied successfully. In workflow run 51047482959, the plan job succeeded at 11:38 UTC and the apply job at 13:23 UTC on 2026-12-22.",
-        "The masking is proven in code and tests only. I did not read a live row from the warehouse to confirm it."
-      ]
+        "The masking is proven in code and tests only. The probe counted rows. I did not read row text, so I did not confirm masking on live rows.",
+        "A read-only probe of the warehouse ran in petedio-iac workflow run 51127173912 on 2026-12-22, created at 17:46 UTC. I read its job log. The raw log table held 51,838 rows from 16 hosts, the oldest at 16:23:44 UTC and the newest at 17:44:33 UTC. The dead-letter table held 0 rows. The Kafka topic's end offset matched the row count."
+      ],
+      "table": {
+        "caption": "Warehouse reads from the probe in run 51127173912, 2026-12-22",
+        "columns": [
+          "Measure",
+          "Value"
+        ],
+        "rows": [
+          [
+            "Rows in the log table",
+            "51,838"
+          ],
+          [
+            "Hosts that sent logs",
+            "16"
+          ],
+          [
+            "Rows in the last hour",
+            "29,218"
+          ],
+          [
+            "Rows in the dead-letter table",
+            "0"
+          ],
+          [
+            "Rows in the model-call table",
+            "0"
+          ],
+          [
+            "Bytes on disk for the log table",
+            "1,003,758"
+          ],
+          [
+            "Group-by query for the busiest unit (18,086 rows)",
+            "8 ms"
+          ],
+          [
+            "Tap health flags",
+            "ok, flowing, Loki and Kafka all true"
+          ]
+        ]
+      }
     },
     {
       "heading": "Limits",
       "paragraphs": [
-        "The warehouse holds no data. On 2026-12-22, between 16:19 and 16:20 UTC, a host session ran read-only queries on the warehouse host. SHOW DATABASES listed no raw database. A query on system.tables for user tables returned 0 rows. Both topics existed, and their offsets were 0.",
-        "The loki-tap has no deployed unit on the host. No Ansible role in the infrastructure repo installs it. So the first source is built and tested but not running.",
-        "The gateway emitter is merged. I did not prove it is switched on, and the topic held 0 messages when read. No model call from the gateway has landed in ClickHouse.",
-        "These numbers are not read yet, because the tables do not exist: rows stored, events a day, the oldest and newest event time, the TTL as ClickHouse reports it, and the latency of a count query. I list them here instead of estimating them.",
-        "The sources feeding the warehouse today number zero. The design has two."
+        "The model-call table holds 0 rows. The broker listens on the loopback address only, so the gateway, which runs on another host, cannot publish to it. No model call from the gateway has landed in ClickHouse.",
+        "The dbt models, the Dagster checks and the Grafana boards are not live. The dbt SQL ran only against a fixture in an embedded ClickHouse in tests. No source beyond the two feeds exists yet.",
+        "The log feed is one of the design's two sources, so the warehouse has one working source and one blocked. The 90-day retention rule is in the SQL files on main (medulla, read 2026-12-22). I did not read the TTL back from ClickHouse.",
+        "Rows per five minutes read 214 to 351 in steady state, with one burst of 6,634 rows in the five minutes from 17:25 UTC. I did not establish what caused the burst."
       ]
     },
     {
       "heading": "What went wrong",
       "paragraphs": [
         "The Ansible role needed five fix pull requests after the first one merged: check-mode skips, an apt source, a Kafka format command that needed runuser instead of sudo, and a writable Kafka log directory. The apply passed only after the fifth.",
-        "A green apply showed the host was configured. It did not show that data flowed. A read-only query on the warehouse itself exposed that gap."
+        "A green apply showed the host was configured. It did not show that data flowed. A read-only query on the warehouse itself exposed that gap.",
+        "The tap stalled at about 33,000 rows. Every pass failed because a page of up to 1,000 lines exceeded the broker's 1 MiB message limit. For about 30 minutes the health route still reported flowing, because it counted writes since the process started and a fresh process began with credit. medulla#6 splits each send into requests of at most 512 KiB. medulla#7 makes health report a failed pass and requires a write in the last five minutes. Both merged on 2026-12-22, at 17:43 and 17:49 UTC."
       ]
     },
     {
       "heading": "Lesson",
       "paragraphs": [
-        "Report what a pipeline examined, not only that it ran. A deploy that succeeds with empty topics is a different result from a deploy that stores rows.",
-        "The read-only queries need a re-run after the tap and the emitter are applied. Until then, this study claims a tested design and a deployed host, and nothing more."
+        "Report what a pipeline examined, not only that it ran. A deploy that succeeds with empty topics is a different result from a deploy that stores rows. A health flag that cannot go false is a different failure again.",
+        "The probe now reads counts from the warehouse itself. The next read is the model-call table, after the broker accepts connections from the gateway host."
       ]
     }
   ],
