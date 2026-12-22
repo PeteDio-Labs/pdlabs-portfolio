@@ -1,12 +1,13 @@
 import { test, expect } from 'bun:test';
 import { esc } from './html.ts';
 import { CHAPTERS, adventurePage } from './adventure.ts';
-import { LOST, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
+import { ROLES } from './roles.ts';
+import { LOST, roleStudies, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
 import { document as render } from './document.tsx';
 import { llmsTxt, robotsTxt, sitemapFiles, sitemapXml } from './seo.ts';
 import { motionScript } from './script.ts';
 
-import { site, studies, featured, latest, fit } from './content.ts';
+import { site, studies, featured, latest, fit, type CaseStudy } from './content.ts';
 
 // The client bundle, as the build writes it. It carries the router, the app and the kit's behaviour.
 const built = await Bun.build({ entrypoints: ['src/client.tsx'], target: 'browser', format: 'iife', define: { 'process.env.CF_ANALYTICS_TOKEN': '""' }, plugins: [{ name: 'content', setup(b) { b.onResolve({ filter: /(^|\/)content\.ts$/ }, () => ({ path: 'c', namespace: 'c' })); b.onLoad({ filter: /.*/, namespace: 'c' }, () => ({ loader: 'js', contents: `export * from ${JSON.stringify(import.meta.dir + '/content-core.ts')}; export const studies = [], fit = {}, featured = {}, latest = undefined, tags = [];` })); } }] });
@@ -50,10 +51,10 @@ test('every case study links to the previous one, the next one and back', () => 
 
 test('the nav is the same on every page and marks the current one, and each tab is a page of its own', () => {
   const nav = (html: string) => html.match(/<nav class="toon-nav [^"]*" aria-label="Main">(.*?)<\/nav>/s)![1];
-  expect(nav(home())).toBe('<a href="/" aria-current="page">Home</a><a href="/work.html">Work</a><a href="/about.html">About</a>');
-  expect(nav(about())).toBe('<a href="/">Home</a><a href="/work.html">Work</a><a href="/about.html" aria-current="page">About</a>');
-  for (const page of [workIndex(), study(studies[0])]) expect(nav(page)).toBe('<a href="/">Home</a><a href="/work.html" aria-current="page">Work</a><a href="/about.html">About</a>');
-  expect(nav(notFound())).toBe('<a href="/">Home</a><a href="/work.html">Work</a><a href="/about.html">About</a>');
+  expect(nav(home())).toBe('<a href="/" aria-current="page">Home</a><a href="/work.html">Work</a><a href="/roles.html">Roles</a><a href="/about.html">About</a>');
+  expect(nav(about())).toBe('<a href="/">Home</a><a href="/work.html">Work</a><a href="/roles.html">Roles</a><a href="/about.html" aria-current="page">About</a>');
+  for (const page of [workIndex(), study(studies[0])]) expect(nav(page)).toBe('<a href="/">Home</a><a href="/work.html" aria-current="page">Work</a><a href="/roles.html">Roles</a><a href="/about.html">About</a>');
+  expect(nav(notFound())).toBe('<a href="/">Home</a><a href="/work.html">Work</a><a href="/roles.html">Roles</a><a href="/about.html">About</a>');
   for (const html of [home(), about()]) expect(html).toContain('<main id="main" tabindex="-1"');
   // The sections that moved to About leave no id behind on the landing page.
   for (const id of ['about', 'how', 'review']) expect(home()).not.toContain(`id="${id}"`);
@@ -190,7 +191,7 @@ test('every page loads the one app script, deferred, and the motion script in th
 });
 
 test('every route is a real file the router also knows, with or without .html', () => {
-  for (const path of ['/', '/about.html', '/work.html', '/privacy.html', '/terms.html', ...studies.map((x) => `/work/${x.slug}.html`)]) expect(pageFor(path)?.path).toBe(path);
+  for (const path of ['/', '/about.html', '/work.html', '/roles.html', ...ROLES.map((r) => `/roles/${r.slug}.html`), '/privacy.html', '/terms.html', ...studies.map((x) => `/work/${x.slug}.html`)]) expect(pageFor(path)?.path).toBe(path);
   // CloudFront rewrites the extensionless address, and the router takes it too.
   expect(pageFor('/about')?.path).toBe('/about.html');
   expect(pageFor('/work/')?.path).toBe('/work.html');
@@ -647,10 +648,10 @@ test('the 404 card holds every line in one of four looks, shows only the first w
   expect(appScript).toContain('[data-lost-next]');
 });
 
-test('the nav is Home, Work and About on every page, and no page links to the removed kit page', () => {
+test('the nav is Home, Work, Roles and About on every page, and no page links to the removed kit page', () => {
   for (const html of all()) {
     const nav = html.match(/<nav class="toon-nav [^"]*" aria-label="Main">(.*?)<\/nav>/s)![1];
-    expect([...nav.matchAll(/>([^<]+)<\/a>/g)].map((m) => m[1])).toEqual(['Home', 'Work', 'About']);
+    expect([...nav.matchAll(/>([^<]+)<\/a>/g)].map((m) => m[1])).toEqual(['Home', 'Work', 'Roles', 'About']);
     expect(html).not.toMatch(/href="[^"]*ui\.html/);
   }
 });
@@ -684,4 +685,23 @@ test('adventure: with no scene the page is text only, and with a scene it holds 
   const html = adventurePage(assets).body;
   expect((html.match(/class="toon-viewer3d/g) ?? []).length).toBeGreaterThanOrEqual(1);
   expect(html).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\bpve\d|\.ts\.net|\bvmid\b/i);
+});
+
+test('a study lists on the roles its tracks name, newest first, and the seed list stands in when none do', () => {
+  const [a, b, c] = [studies[0], studies[1], studies[2]];
+  const tag = (s: CaseStudy, date: string, tracks: ('A' | 'B' | 'C')[]) => ({ ...s, date, tracks });
+  const all = [tag(a, '2026-01-01', ['A']), tag(b, '2026-03-01', ['A', 'B']), tag(c, '2026-02-01', ['B'])];
+  expect(roleStudies(ROLES[0], all).map((s) => s.slug)).toEqual([b.slug, a.slug]);
+  expect(roleStudies(ROLES[1], all).map((s) => s.slug)).toEqual([b.slug, c.slug]);
+  expect(roleStudies(ROLES[2], all).map((s) => s.slug)).toEqual(ROLES[2].studies);
+});
+
+test('each role page lists its studies and sets its cover letter', () => {
+  expect(ROLES.map((r) => r.letter)).toEqual(['A', 'B', 'C']);
+  for (const r of ROLES) {
+    const html = render(pageFor(`/roles/${r.slug}.html`)!);
+    expect(html).toContain(r.name);
+    for (const { slug } of roleStudies(r)) expect(html).toContain(`href="/work/${slug}.html"`);
+  }
+  expect(home()).toContain('data-role-cover="data-platform"');
 });

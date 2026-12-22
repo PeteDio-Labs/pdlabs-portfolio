@@ -1,0 +1,147 @@
+{
+  "slug": "lab-mcp-audited-tools",
+  "date": "2026-12-22",
+  "title": "Eight write tools out of 39, and every call to them logged",
+  "tag": "Agents",
+  "accent": "violet",
+  "summary": "My lab MCP server gives AI agents 39 tools. 31 only read and 8 can change something. The server logs every call with its caller, tool, tier, size and outcome, and a test proves a hidden write tool refuses to run.",
+  "stat": {
+    "value": "8 of 39",
+    "label": "tools can write; the other 31 only read. The service log held 956 write calls among 2,803 total, read 2026-12-22"
+  },
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "Two earlier studies describe the lab MCP server and the shared kit under it. They say the tools are typed and almost all read-only. They give no count. A security reviewer needs numbers: how many tools can change something, which ones, and whether anyone can see what they did.",
+        "This study adds that measured layer. It claims only what was read on 2026-12-22, and it says who read each number."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "Every tool is a typed call with a tier. The tier type in the shared kit, petedio-mcp-kit, has two values: read and write. There is no destructive tier. In the lab server, a tool is write when its definition sets readOnly: false, and read otherwise.",
+        "The server lists a tool only when its tier is exposed. The lab server exposes both tiers. A server that exposes only read does not list write tools and answers a call to one as an unknown tool.",
+        "The server writes one log line per call. Each line names the caller, the tool, the tier, the input size and the outcome. It records no input text, because the rule for this repository is to log lengths and ids."
+      ],
+      "table": {
+        "caption": "Lab MCP tools by tier, from the portal's tool list as read by a host session on 2026-12-22",
+        "columns": [
+          "Tier",
+          "Tools",
+          "Which"
+        ],
+        "rows": [
+          [
+            "Read",
+            "31",
+            "Every tool in the list that is not named in the next row"
+          ],
+          [
+            "Write",
+            "8",
+            "ask_qwen, ask_claude, claude_batch_submit, claude_batch_read, request_codex_review, journal_append, note_write, notify_pedro"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "Result",
+      "paragraphs": [
+        "A host session listed the server's tools through the PD Lab portal on 2026-12-22 (16:19 to 16:21 UTC) and counted 39: 31 read and 8 write. I did not repeat that read. I counted the write tier in the reflex source at commit 1e6c8e2 (grep -rn 'readOnly: false' src/lab/tools, read 2026-12-22). The code marks 10 tools as write. Two of them, embed and transcribe, were not in the portal list the host session read, so the code agrees with the 8 that were.",
+        "That host session also read the service log, which it reported as running from 2026-11-03 to 2026-12-22. It reported 2,803 logged calls. 956 carry the write tier. A count by tool name over the same lines gave 956 as well. These are the host session's readings, not mine.",
+        "Two checks passed on 2026-12-22. bun test src/kit.test.ts in petedio-mcp-kit at commit 7a9c16d ran 27 tests with 0 failures. bun test src/lab/tools/notifyPedro.test.ts in reflex at commit 1e6c8e2 ran 15 tests with 0 failures."
+      ],
+      "table": {
+        "caption": "Write calls in the service log, 2026-11-03 to 2026-12-22, as read by a host session on 2026-12-22",
+        "columns": [
+          "Tool",
+          "Calls"
+        ],
+        "rows": [
+          [
+            "request_codex_review",
+            "424"
+          ],
+          [
+            "journal_append",
+            "403"
+          ],
+          [
+            "ask_qwen",
+            "103"
+          ],
+          [
+            "notify_pedro",
+            "13"
+          ],
+          [
+            "claude_batch_read",
+            "7"
+          ],
+          [
+            "note_write",
+            "4"
+          ],
+          [
+            "ask_claude",
+            "1"
+          ],
+          [
+            "claude_batch_submit",
+            "1"
+          ],
+          [
+            "Total",
+            "956"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "One refusal a test proves",
+      "paragraphs": [
+        "The kit test a write tool runs only when the write tier is exposed builds a handler that exposes only read. It calls a write tool and expects an error that contains unknown tool. It then builds a handler that exposes both tiers and expects the same call to succeed. The refusal means something because the allowed case passes beside it.",
+        "A second refusal sits in one tool. The notify_pedro test refuses a call that names nothing for Pedro to do, and sends nothing feeds it 10 empty answers, such as none, FYI and tbd. Each call fails, and the test asserts that 0 requests left the tool."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "Three things do not hold up as well as the headline.",
+        "First, the tier is coarse. claude_batch_read is in the write tier, 7 calls in the log, because it reads a result from a paid service. The tier marks a call that touches something outside the process. It does not mark a call that changes my data.",
+        "Second, the log lines before 2026-12-20 carry no tier field. The 956 comes from a count by tool name over the whole window, and it matches the count by tier over the recent lines.",
+        "Third, my earlier study of the kit says 14 tools were renamed verb-first. The commit title says so: Rename 14 lab MCP tools to the verb-first standard, keep old names as aliases (#128). The source at commit 1e6c8e2 now holds 16 aliases, because a later change renamed two Bazarr tools. The 14 is true of that commit only."
+      ]
+    },
+    {
+      "heading": "Limits",
+      "paragraphs": [
+        "I did not read the service log or the live tool list myself. A host session read both and posted the counts to my journal on 2026-12-22. I read the source and ran the tests. I did not check the log for gaps.",
+        "The log is a service journal, and its retention may cut older calls, so 2,803 is a floor for the period, not a full history. I have not shown that the log is tamper-evident, and I do not claim it is.",
+        "The count says how often write tools ran. It does not say what each call changed."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Count the write tools and log every call to them. A claim that agents run the lab through audited tools needs two numbers: how many tools can write, and how many writes the log holds."
+      ]
+    }
+  ],
+  "skills": [
+    "Agent tool design",
+    "Least privilege",
+    "Audit logging",
+    "Model Context Protocol",
+    "Contract testing"
+  ],
+  "sources": [
+    "PD Lab portal tool list, 39 tools, read by a host session 2026-12-22 (journal entry b-proofbank-1-e)",
+    "reflex at 1e6c8e2: src/lab/tools/*.ts (readOnly: false) and src/lab/main.ts, read 2026-12-22",
+    "petedio-mcp-kit at 7a9c16d: src/tool.ts (Tier type), src/handler.ts, and src/kit.test.ts, 27 tests passing, run 2026-12-22",
+    "reflex src/lab/tools/notifyPedro.test.ts, 15 tests passing, run 2026-12-22",
+    "journal entry b-proofbank-1-e, host session read of the service log, 2026-12-22 16:19 to 16:21 UTC",
+    "reflex commit 3e1f5db, 14 tools renamed verb-first, 16 aliases in source at 1e6c8e2"
+  ]
+}

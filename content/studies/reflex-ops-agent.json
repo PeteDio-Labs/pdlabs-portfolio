@@ -1,0 +1,106 @@
+{
+  "slug": "reflex-ops-agent",
+  "date": "2026-12-22",
+  "title": "Alerts that carry a model hint and the last three changes",
+  "tag": "Operations",
+  "accent": "blue",
+  "summary": "My alert bot sends a down alert first, then edits in a local-model hint and the last three changes. I checked each claim against the code and the alert log. The code proves both parts. The alert log cannot show either one on a real alert.",
+  "stat": {
+    "value": "239",
+    "label": "events in the alert log, read on 2026-12-22: 39 down, 50 up, 101 hub, 34 report and 15 notify, with 15 repeats suppressed by the six-hour gate"
+  },
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "A monitor alert tells me what failed. It does not tell me whether I must act, or what changed in the lab just before it failed. Those two questions cost the first minutes of every incident.",
+        "My notes claimed that each alert arrives with a local-model suggestion and the last three changes. The top of the bot's README covers alert relay, the alert log and the repeat gate. Its triage section describes the model hint, and I found no README line for the change field. I tested the claim against the code instead of repeating it."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "The alert path sends the down message first. A model hint is edited into that message afterward, so the message never waits for a model. The send can wait up to one second for a change-feed read, then goes out with whatever text is cached. The triage file says it in its header: triage only adds a line and never decides whether a down alert is sent. A model that is down, slow or off-format costs me a missing hint and never a missing alert.",
+        "The hint comes from a local model, called through the model gateway as its own caller. A reply must parse as JSON with an act flag, a reason and a step. Links, markdown and mentions are stripped, and each field is capped at 200 characters, because the monitor name and probe message are untrusted text. At most two triage calls run at once. A third is skipped and its alert goes out plain. A hosted fallback exists but is off unless a setting turns it on, because it sends the prompt to a hosted provider. When code alone builds a hint from the lab reads, the label says so with no model named.",
+        "The last three changes come from a second path. A reader queries the change feed in Loki for the past 14 days, keeps the newest three and caches them for one minute. A failed read keeps the older text, and an empty read adds no line. Down incidents get a field called Last 3 changes, capped at 900 characters. Recovery messages do not.",
+        "Repeat control is a separate door. A session posts to the hub with a key, and the same key inside six hours is recorded and not posted again. Every event gets an AL- ID in the alert log.",
+        "For the change feed itself, see the study on change tracking. For how the local model is reached, see the gateway study."
+      ]
+    },
+    {
+      "heading": "Result",
+      "paragraphs": [
+        "I read the code on the main branch of the bot's repository on 2026-12-22, at commit 1e6c8e2. The change-line work merged on 2026-12-20 as pull request 234 (GitHub API, read 2026-12-22). The server's start-up wiring passes the change reader to the alert route when a Loki address is configured. The same file passes the triage function, which is null unless a triage model address is set.",
+        "The lab's journal records a deploy run on main that succeeded with 102 steps ok and none failed, read 2026-12-22. The journal entry does not name the commit that deployed, so I cannot tie it to 1e6c8e2. The gateway's metrics list kuma-triage among 11 callers seen in its stored history. The bot's health route answered ok with the model dependency true, read 2026-12-22 at about 16:21 UTC. That route does not say the gateway caller or the change reader is wired.",
+        "The alert log held 239 events, read through the lab's alert tools on 2026-12-22, with the first on 2026-12-07 and the last on 2026-12-22. The kinds were 39 down, 50 up, 101 hub, 34 report and 15 notify. The hub's six-hour gate recorded 15 repeats. A count of 39 down matched when I filtered the log independently.",
+        "I recounted merged pull requests with a GitHub search on 2026-12-22: repo:PeteDio-Labs/reflex is:pr is:merged returned 275."
+      ],
+      "table": {
+        "caption": "What each part of the claim rests on, read 2026-12-22",
+        "columns": [
+          "Claim",
+          "Evidence",
+          "Status"
+        ],
+        "rows": [
+          [
+            "Triage adds a hint and never gates the alert",
+            "Triage file header and the alert route's edit-after-send code",
+            "Built, proven by code"
+          ],
+          [
+            "Hint comes from a local model",
+            "Gateway caller kuma-triage in stored metrics; health route reports the model",
+            "Built; caller seen in gateway history"
+          ],
+          [
+            "Last 3 changes on a down alert",
+            "Alert route field, pull request 234 merged 2026-12-20, journal records a deploy on main that succeeded, read 2026-12-22",
+            "Built; a deploy of main succeeded, commit not named"
+          ],
+          [
+            "A real down alert carried both",
+            "Alert log stores the probe text only, not the edited message",
+            "Not proven on a real alert"
+          ],
+          [
+            "Duplicates suppressed",
+            "15 repeats recorded by the hub gate; the down path has no counter",
+            "Partly counted"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "Limits",
+      "paragraphs": [
+        "The alert log records the probe's own text, not the Discord message after the edit. None of the 39 down events shows a hint or a change line, so I cannot prove from a log that a real down alert carried them. The proof is the code, a deploy that succeeded and a gateway caller seen in stored history. I did not read the tests.",
+        "The 15 suppressed duplicates come from the hub's repeat gate only. The code skips triage for a monitor that already has a hint, but nothing counts those skips, so I report no figure for them.",
+        "I did not read the running configuration, so I cannot say the Loki address is set on the host. The change line appears only when it is.",
+        "The README documents the model hint but not the change field. That gap is open, and I did not edit the README for this study."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "A feature is proven by a side effect that only success leaves. Here, the bot stores the input to the hint and not the hint. The next check needs a stored side effect: a log of the hint. Today the check reads the code."
+      ]
+    }
+  ],
+  "skills": [
+    "Alerting",
+    "Incident response",
+    "LLM integration",
+    "Loki",
+    "TypeScript",
+    "Fail-safe design"
+  ],
+  "sources": [
+    "reflex src/server/triage.ts, src/server/routes/alert.ts and src/changes/recent.ts on main at 1e6c8e2, read 2026-12-22",
+    "reflex pull request 234 (GitHub API, merged 2026-12-20, read 2026-12-22)",
+    "GitHub search repo:PeteDio-Labs/reflex is:pr is:merged, 275 results, read 2026-12-22",
+    "Lab alert tool list_posts: 239 lines, 39 down matched with kind filter, read 2026-12-22",
+    "Host read of the alert event log, the hub repeat count and the gateway metrics, journal bus answers b-proofbank-1-c and b-proofbank-1-d, read 2026-12-22 about 16:20 UTC",
+    "Lab journal entry on reflex deploy run 51068196414 on main (ok=102, failed=0), read 2026-12-22"
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "slug": "change-tracking-feed",
+  "date": "2026-12-22",
+  "title": "Giving a lab's changes an ID, and a feed you can query",
+  "tag": "Data",
+  "accent": "blue",
+  "summary": "Work on my lab spans repositories, tracker items and pull requests, and nothing tied them together. I added a change ID, an event feed in Loki and a report derived from live state, then used the feed's own rules on a new log warehouse.",
+  "stat": {
+    "value": "179",
+    "label": "distinct pull requests carrying an exact Change: CHG-nnnn line, in 17 repositories, read by the change report on 2026-12-22 (tracker mirror taken at 15:31 UTC)"
+  },
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "A piece of work in my lab touches several repositories and several tracker items. When something broke, I could not answer \"what changed before this?\" without reading pull requests one by one. A hand-kept status list drifted the same way every list does.",
+        "I wanted the answer to be a query, and I wanted the status to come from facts the systems already report."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "A registry in the tracker-desk repository holds one file per change: an ID such as CHG-0013, a title, its tracker items, open or closed, and who had the idea. The registry mints the next number from the highest on the main branch. Two sessions that mint at once cannot share a number, because the second push is refused and retried. A tracker item sits on one open change at a time, and a closed change takes no new work.",
+        "Each pull request carries a Change: CHG-nnnn line. A check that runs when a thread opens a pull request rejects an unknown or closed ID.",
+        "A job turns the registry and merged pull requests into events. Each event has a stable event_id, such as pr:<repo>#<n>:merged, and a kind: change.opened, change.closed or change.pr_merged. The job asks Loki which IDs it already holds, pushes the rest, then reads Loki back and fails unless every pushed ID is there. Re-running it creates no duplicates. An event also records how it was attributed to a change (trailer, trailer-unknown, registry or solo), because a pull request author can name any change in the trailer, so a trailer is a claim, not a check.",
+        "Readers are written against the feed: a lab tool called what_changed, the last three changes on a service-down alert, and Grafana markers. The search index reads the registry files. I did not read the live dashboards or the deployed bot for this study.",
+        "The report derives every status. It reads the registry, each item's state from a mirror of the tracker, and the pull requests that carry the change line. A change reads ready to close only when every item is done or cancelled and no pull request is open. The report keeps no status of its own, so it cannot go stale. Its last line says how many changes, items and pull requests it read, and it fails when an item is missing from the mirror."
+      ],
+      "table": {
+        "caption": "One change, read from the feed's three sources",
+        "columns": [
+          "Source",
+          "What it gives",
+          "Failure behavior"
+        ],
+        "rows": [
+          [
+            "Registry file",
+            "ID, items, open or closed, idea by",
+            "Validation fails on a bad field or an item on two open changes"
+          ],
+          [
+            "Pull requests with the change line",
+            "What shipped, and whether it merged",
+            "The report fails when a search fails"
+          ],
+          [
+            "Tracker mirror",
+            "Each item's state",
+            "The report fails when an item is missing"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "Result",
+      "paragraphs": [
+        "On 2026-12-22 the registry held 28 changes, 22 open and 6 closed. The report's last line read: 28 changes, 254 tracker items, and 179 distinct pull requests carrying the change line in 17 repositories, with 0 ready to close and the review ledger not read. The report counts a pull request only when the line stands alone and exact. Of its 179, 168 are merged, 10 are open and 1 is closed unmerged. A looser GitHub text search for merged pull requests that contain the phrase Change: CHG- found 223 on the same day, so 55 more merged pull requests mention a change without the exact line, and the report skips them. For CHG-0013 the report counts 3 merged pull requests where the loose search for CHG-0013 counts 10. I use the strict number as the headline. The lab tool what_changed read 632 change-feed lines in Loki over 30 days on 2026-12-22, and none of them was a non-change line. A 7-day read returned the same 632, so every line in that window is under 7 days old. I did not read further back than 30 days, so 632 is the count Loki held on that day, not a lifetime total of events pushed.",
+        "I then used the feed to run a larger change, CHG-0013, a log warehouse. It is built to copy lab logs and the record of each model call through Kafka into ClickHouse and model them with dbt. The code masks secrets before a line reaches Kafka; I have not read the live warehouse. The change holds 9 tracker items and 10 merged pull requests that name it, 3 of them with the exact line the report counts, across the warehouse's own repository, the infrastructure repository, the model gateway and the registry repository. It opened on 2026-12-21 at 18:24 UTC. I dispatched the apply of its host configuration at 11:36 UTC on 2026-12-22, and it succeeded at 13:23 UTC."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "The warehouse's host configuration needed five fix pull requests before its apply passed. Two were tasks that fail in check mode, one was an apt source that needed a tool check mode never installs, one was a Kafka format step that used sudo, replaced with runuser, and the last was a Kafka log directory I guessed was not writable. The apply passed after that last fix, but I did not confirm the cause. The registry grouped all five under the same change, so one query showed the whole sequence. I have not yet proven the warehouse holds rows from both feeds, so I make no claim about its volume here.",
+        "A trailer is also easy to mistype or to point at the wrong change. The feed records how it attributed each event, so a wrong claim stays visible. It does not stop one."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Give work a stable ID at the start, make every event idempotent on a key you choose, and read back what you wrote. Derive status from the systems of record instead of keeping it by hand. Then a question like \"what changed?\" is a query, and a green job has to say what it read."
+      ]
+    }
+  ],
+  "skills": [
+    "Event schema design",
+    "Idempotent ingestion",
+    "Loki",
+    "Kafka",
+    "ClickHouse",
+    "dbt",
+    "Data modeling",
+    "GitHub Actions"
+  ],
+  "sources": [
+    "the registry repository's docs/changes.md and changes/ directory, read on 2026-12-22",
+    "GitHub search for merged pull requests with a Change: CHG- line (223 loose, 10 for CHG-0013), read on 2026-12-22",
+    "pull requests that name CHG-0013 and the infrastructure apply run of 2026-12-22",
+    "the warehouse repository's README",
+    "the change report's output of 2026-12-22, run from the registry repository",
+    "the lab tool what_changed, 30-day and 7-day reads of 2026-12-22 (632 lines each)",
+    "GitHub Actions run 51047482959 of lab-action playbook_apply services/configure-warehouse.yml, created 11:36 UTC and finished 13:23 UTC on 2026-12-22, read on 2026-12-22"
+  ]
+}
