@@ -3,8 +3,9 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { adventurePage, type AdventureAssets } from './src/adventure.ts';
 import { existsSync } from 'node:fs';
-import { aboutPage, kitMoved, landingPage, legalPage, notFoundPage, studyPage, workPage, analytics } from './src/pages.ts';
+import { aboutPage, kitMoved, landingPage, rolePage, rolesPage, legalPage, notFoundPage, studyPage, workPage, analytics } from './src/pages.ts';
 import { document as render } from './src/document.tsx';
+import { ROLES } from './src/roles.ts';
 import { site, studies, fit } from './src/content.ts';
 import { apiFiles } from './src/api.ts';
 import { motionScript } from './src/script.ts';
@@ -13,6 +14,7 @@ import { robotsTxt, sitemapFiles, sitemapXml, llmsTxt } from './src/seo.ts';
 const out = 'dist';
 await rm(out, { recursive: true, force: true });
 await mkdir(`${out}/work`, { recursive: true });
+await mkdir(`${out}/roles`, { recursive: true });
 
 // Every route is a real file, so a deep link and a refresh work on S3 and CloudFront with no rewrite, and a crawler reads
 // the page without running a script. The app hydrates the same markup and routes on the client from there.
@@ -30,6 +32,8 @@ const pages: Record<string, string> = {
   'about.html': render(aboutPage()),
   'adventure.html': render(adventurePage(adventureAssets)),
   'work.html': render(workPage()),
+  'roles.html': render(rolesPage()),
+  ...Object.fromEntries(ROLES.map((r) => [`roles/${r.slug}.html`, render(rolePage(r))])),
   'ui.html': kitMoved(),
   'privacy.html': render(legalPage('privacy')),
   'terms.html': render(legalPage('terms')),
