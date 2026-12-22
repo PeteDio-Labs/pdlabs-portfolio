@@ -73,7 +73,7 @@
         "A written rollback is not the norm in my change records. 0 of 28 registry files carry one, and only 1 of 2 plan documents does. A change request in my lab is a convention, not a form that refuses to save without a rollback field.",
         "The vault note for the identity provider still said on 2026-12-22 that the rollback drill had not run. That note was last verified 2026-12-08. The drill's own record says it passed on 2026-12-07. The note is stale, and I did not edit it for this study.",
         "The used rollback is a revert of a site promotion, not an infrastructure change. I have no used rollback of a Terraform or Ansible apply to report. The one-step deploy rollback (pull request 104) was merged on the same day, and its description says no live run proved it.",
-        "I cannot see who approved each deployment through the API. That the approver is me comes from the environment's rule in the repository's documentation, not from a read of its reviewer list. A tap proves a person approved a plan. It does not prove the person read it."
+        "The API does not name who approved each deployment. A host session read the lab-write environment's protection rules on 2026-12-22 at 16:57 UTC: its one required reviewer is my login, and the branch policy rule names no reviewers. So the reviewer list names only me, but I still cannot show which approval was which. A tap proves a person approved a plan. It does not prove the person read it."
       ]
     },
     {
@@ -100,7 +100,8 @@
     "the Authentik case study in the portfolio repository, for the 5 row counts",
     "the Discord bot's src/server/routes/post.ts and its post.test.ts at commit 1e6c8e2, read 2026-12-22 (five link buttons, six refused)",
     "portfolio repository pull requests 102, 103 and 104 via the GitHub REST API, read 2026-12-22",
-    "the vault's Authentik system note, verified 2026-12-08, read 2026-12-22"
+    "the vault's Authentik system note, verified 2026-12-08, read 2026-12-22",
+    "lab-write environment protection rules, read by a host session on 2026-12-22 at 16:57 UTC (Hippocampus journal entry b-gaps-2-a)"
   ],
   "tracks": [
     "C"
