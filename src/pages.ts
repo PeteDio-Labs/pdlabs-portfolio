@@ -4,7 +4,6 @@ import { SERVICE_ICONS } from './illustrations/service-icons.ts';
 import { thumb } from './illustrations/thumbs.ts';
 import { hybridDiagram, hybridDiagramTall } from './illustrations/hybrid.ts';
 import { legalPages, legalUpdated } from './legal.ts';
-import { adventurePage } from './adventure.ts';
 import { ROLES, type Role } from './roles.ts';
 import { site, studies, featured, fit, type Accent, type CaseStudy, type DataTable } from './content.ts';
 
@@ -116,10 +115,9 @@ export function landingPage(): Page {
   );
   const recent = studies.filter((s) => s !== featured).slice(0, 3);
   const body = `
-    <div class="toon-scroll-film" data-toon-scroll="film"><div class="toon-scroll-stage">
     <section class="pt-s4 sm:pt-s6" aria-label="Introduction">
       <h1 class="sr-only">${esc(site.name)}. ${esc(site.role)}</h1>
-      <div class="toon-scroll-shrink relative z-0 grid gap-s2 text-[20vw] leading-[.9] sm:text-[min(13vw,10rem)]" aria-hidden="true">
+      <div class="relative z-0 grid gap-s2 text-[20vw] leading-[.9] sm:text-[min(13vw,10rem)]" aria-hidden="true">
         <div class="flex flex-col gap-s2 sm:flex-row sm:gap-x-[.28em]"><div>${letters('I build', 'blue', { live: true })}</div><div>${letters('systems', 'yellow', { live: true })}</div></div>
         <div class="relative w-fit">${burst('red', 'toon-burst-hero')}${letters('with AI!', 'yellow', { live: true, cls: 'relative' })}</div>
       </div>
@@ -132,7 +130,7 @@ export function landingPage(): Page {
             <a class="toon-link inline-flex min-h-[44px] items-center" href="${site.org}">Browse the repos</a>
           </div>
         </div>
-        <div class="toon-scroll-lift relative z-10 md:-mt-24 lg:-mt-36" data-toon-scroll="seen">
+        <div class="relative z-10 md:-mt-24 lg:-mt-36">
           ${sfx('MERGE!', 'red', { size: 'sm', cls: 'absolute -bottom-s6 right-s4 z-10 md:text-[3.25rem]' })}
           <figure class="toon-frame toon-tilt-r m-0 bg-toon-ground">
             <span class="toon-caption absolute right-s3 top-s3">The lab</span>
@@ -141,11 +139,11 @@ export function landingPage(): Page {
               <rect width="320" height="34" fill="#a995f0"/>
               <circle cx="22" cy="17" r="7" fill="${HEX.red}"/><circle cx="44" cy="17" r="7" fill="${HEX.yellow}"/><circle cx="66" cy="17" r="7" fill="#5f8dff"/>
               <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="15">
-                <text x="18" y="70" fill="#5f8dff" class="toon-scroll-step" style="--toon-i:0">$ terraform plan</text>
-                <text x="18" y="96" fill="#eceff3" class="toon-scroll-step" style="--toon-i:1">No changes. Your infrastructure</text>
-                <text x="18" y="116" fill="#eceff3" class="toon-scroll-step" style="--toon-i:2">matches the configuration.</text>
-                <text x="18" y="152" fill="${HEX.yellow}" class="toon-scroll-step" style="--toon-i:3">$ gh pr merge --squash</text>
-                <text x="18" y="178" fill="#eceff3" class="toon-scroll-step" style="--toon-i:4">Merged after CI and review.</text>
+                <text x="18" y="70" fill="#5f8dff">$ terraform plan</text>
+                <text x="18" y="96" fill="#eceff3">No changes. Your infrastructure</text>
+                <text x="18" y="116" fill="#eceff3">matches the configuration.</text>
+                <text x="18" y="152" fill="${HEX.yellow}">$ gh pr merge --squash</text>
+                <text x="18" y="178" fill="#eceff3">Merged after CI and review.</text>
                 <text x="18" y="212" fill="${HEX.red}" class="toon-blink">$ _</text>
               </g>
             </svg>
@@ -153,9 +151,8 @@ export function landingPage(): Page {
         </div>
       </div>
     </section>
-    </div></div>
 
-    <div class="toon-scroll-rise mt-s8" data-toon-scroll="seen">${proof}</div>
+    <div class="mt-s8">${proof}</div>
 
     <section id="roles" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="roles-h">
       ${kicker('R', 'Hiring?')}
@@ -168,7 +165,6 @@ export function landingPage(): Page {
       ${sfx('SHIP!', 'blue', { size: 'lg', ghost: true, cls: 'absolute -top-[3.5rem] right-s2 text-[3.25rem] md:-top-[5.75rem] md:right-s6 md:text-[5rem]' })}
       ${kicker('01', 'The work', { link: { href: '/work.html', text: `All ${studies.length} case studies`, cls: 'hidden min-h-[44px] items-center sm:inline-flex' } })}
       ${lettered('work-h', 'Case studies', 'yellow', 'mb-s6 mt-s4 max-w-md')}
-      <div class="toon-scroll-rise" data-toon-scroll="seen">
       <article class="toon-card toon-pop relative grid items-center gap-s6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-s8 md:p-s8" data-home="lead" style="--toon-shadow:${HEX[featured.accent]}">
         <span class="toon-corner" style="background:${HEX[featured.accent]}">Featured</span>
         <div class="min-w-0">${thumb(featured.tag, featured.accent)}</div>
@@ -180,8 +176,7 @@ export function landingPage(): Page {
           <a class="toon-link inline-flex min-h-[44px] items-center" href="/work/${featured.slug}.html">Read the case study<span class="sr-only">: ${esc(featured.title)}</span></a>
         </div>
       </article>
-      </div>
-      <div class="toon-scroll-rise mt-s6 md:mt-s8" data-toon-scroll="seen">${deck(recent.map(compactCard), { label: 'More recent case studies', cols: 3 })}</div>
+      <div class="mt-s6 md:mt-s8">${deck(recent.map(compactCard), { label: 'More recent case studies', cols: 3 })}</div>
       <p class="mt-s6 flex flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6"><a class="toon-btn toon-btn-yellow w-full text-center sm:w-auto" href="/work.html">All ${studies.length} case studies<span class="sr-only">, sortable by date and topic</span></a><a class="toon-link inline-flex min-h-[44px] items-center" href="/about.html">About me, and how I work</a></p>
     </section>
 
@@ -189,7 +184,7 @@ export function landingPage(): Page {
       <div class="flex items-center justify-between gap-s4">${kicker('02', 'The upkeep')}${sfx('FIXED!', 'yellow', { size: 'sm', cls: 'md:text-[2.5rem]' })}</div>
       ${lettered('services-h', 'Services I maintain', 'blue', 'mb-s6 mt-s4 max-w-md')}
       <p class="mb-s6 mt-0 max-w-[52ch] text-title3">The platform under the case studies. I run each one, and each one is declared in code.</p>
-      <div class="toon-scroll-rise" data-toon-scroll="seen">${list(SERVICES.map((r) => row(r)), { label: 'Services I maintain', cls: 'toon-list-stack' }).replace('<div class="toon-list', '<div data-home="services" class="toon-list')}</div>
+      ${list(SERVICES.map((r) => row(r)), { label: 'Services I maintain', cls: 'toon-list-stack' }).replace('<div class="toon-list', '<div data-home="services" class="toon-list')}
     </section>`;
   return { path: '/', title: 'Home', current: 'Home', kind: 'html', description: `${site.name}. ${site.role} ${site.intro}`, body, jsonLd: personJsonLd() };
 }
@@ -596,7 +591,6 @@ export function pageFor(pathname: string): Page | undefined {
   const role = rm && ROLES.find((x) => x.slug === rm[1]);
   if (role) return rolePage(role);
   if (path === '/about') return aboutPage();
-  if (path === '/adventure') return adventurePage();
   if (path === '/privacy' || path === '/terms') return legalPage(path.slice(1) as 'privacy' | 'terms');
   if (path === '/404') return notFoundPage();
   const m = path.match(/^\/work\/([^/]+)$/);
