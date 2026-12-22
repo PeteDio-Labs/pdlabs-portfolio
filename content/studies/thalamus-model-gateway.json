@@ -1,0 +1,147 @@
+{
+  "slug": "thalamus-model-gateway",
+  "date": "2026-12-22",
+  "sources": [
+    "thalamus repository, origin/main at f83dc5c, read 2026-12-22 (src/llm/runtime.ts, gateway.ts, batch.ts, queue.ts, README.md)",
+    "GitHub search, repo thalamus: 'is:pr is:merged' returned 22, 'is:pr is:open' returned 0, read 2026-12-22 UTC",
+    "petedio-iac origin/main: ansible/playbooks/configure-pete-bot.yml (cap 50) and docs/runbooks/api-spend-cap.md (cap 0), read 2026-12-22",
+    "Lab host session answer b-proofbank-1-c: gateway metrics and Prometheus, read 2026-12-22 16:20 UTC",
+    "Hippocampus journal entry b-proofbank-1-c, 2026-12-22 16:22 UTC: the entry is cut off before the cap metric, so no live cap value was read"
+  ],
+  "title": "Routing every model call through one gateway with a spend cap",
+  "tag": "Platform",
+  "accent": "red",
+  "summary": "One service routes, queues, prices and records the Lab's model calls, and refuses hosted calls past a monthly cap. Most of that is proven in code. Live volume is thin, and two documents disagree on the cap.",
+  "stat": {
+    "value": "22",
+    "label": "merged pull requests in the gateway repository, read on 2026-12-22 with the query 'is:pr is:merged'"
+  },
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "Callers in the Lab each talked to a model on their own. No one place held the queue, the price, the audit trail or a spend limit. A hosted model with no shared cap can spend without anyone noticing.",
+        "The same question applies to a data platform: which service made which call, on which model, at what cost. I wanted one answer, in one place. The local-model side of this idea is in the study on local LLM tool routing."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "Thalamus is a small service that fronts the models. Local Qwen on Ollama is always on. The hosted lanes (Haiku, Sonnet, Opus) are off unless a flag turns them on, and then the service reads the key from Vault at run time.",
+        "A priority queue with a concurrency cap sits in front of each provider. Lower priority numbers run first, then arrival order. Each caller gets its own bearer token, so the caller name in the audit record is the one the token proves.",
+        "Every call writes one record with tokens, latency, queue time and cost. The record goes to Loki, and a later change publishes it to a Kafka topic for the log warehouse. The record carries lengths and ids, not prompt text.",
+        "Before a hosted call runs, the gateway checks recorded spend for the month against one cap shared by all three hosted lanes. At or over the cap, the call returns a budget_blocked outcome. At start, the gateway restores the month's spend from Loki, so a restart does not reset the cap. A separate batch route sends work to the hosted batch API at the half price the code applies (BATCH_DISCOUNT = 0.5)."
+      ],
+      "table": {
+        "caption": "What the code does, read from origin/main on 2026-12-22",
+        "columns": [
+          "Claim",
+          "Source in the repository",
+          "Status"
+        ],
+        "rows": [
+          [
+            "Per-provider priority queue",
+            "src/llm/queue.ts",
+            "Built"
+          ],
+          [
+            "One monthly cap across Haiku, Sonnet and Opus",
+            "src/llm/gateway.ts (overCap), src/llm/runtime.ts",
+            "Built"
+          ],
+          [
+            "Spend restored from Loki at start",
+            "pull request 10, merged",
+            "Built"
+          ],
+          [
+            "Batch lane at half price",
+            "src/llm/batch.ts (BATCH_DISCOUNT)",
+            "Built"
+          ],
+          [
+            "Per-caller tokens",
+            "src/callers.ts, pull request 11",
+            "Built"
+          ],
+          [
+            "Call records published to Kafka",
+            "pull request 12",
+            "Built; the warehouse had no tables on 2026-12-22"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "Result",
+      "paragraphs": [
+        "The repository has 22 merged pull requests and none open (GitHub search, read 2026-12-22).",
+        "The gateway's Prometheus history held 11 distinct caller names (read 2026-12-22 16:20 UTC). Calls in that window: about 220 to 290 in about 15 hours, because Prometheus holds only about 15 hours of samples for this service. The counters live in memory and reset at each start, so I cannot give a total to date.",
+        "In the same window, about 172 of 289 calls, or 59.8 percent, went to the local model. All the calls that completed went local: 171.6 local and 0 hosted. About 116 calls errored under the provider label codex, from the Codex review caller, so they did not complete. That label is not one of the three hosted Haiku, Sonnet and Opus lanes. Hosted Haiku served 0 calls.",
+        "I read no count of refused calls, so I cannot say how many calls the cap refused. A unit test in the repository covers the refusal path (budget_blocked), and I did not run it live."
+      ],
+      "table": {
+        "caption": "Numbers and their sources",
+        "columns": [
+          "Number",
+          "Value",
+          "Source and date read"
+        ],
+        "rows": [
+          [
+            "Merged pull requests",
+            "22",
+            "GitHub search 'is:pr is:merged', 2026-12-22"
+          ],
+          [
+            "Distinct callers in Prometheus",
+            "11",
+            "Gateway metrics, 2026-12-22 16:20 UTC"
+          ],
+          [
+            "Calls in the window",
+            "about 220 to 290 in about 15 h",
+            "Prometheus, 2026-12-22 16:20 UTC"
+          ],
+          [
+            "Served by the local model",
+            "59.8 percent of all calls; 100 percent of completed calls",
+            "Prometheus, same read"
+          ],
+          [
+            "Refused calls",
+            "Not read",
+            "No live count; the unit test covers the refusal path"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "Two documents disagree on the cap. The spend-cap runbook in the infrastructure repository says the cap is $0, because I chose local Qwen only on 2026-11-07. It also says the Anthropic gateway is retired. That text predates this gateway, and the runbook still says it on origin/main.",
+        "The deploy playbook on origin/main sets the monthly cap variable to 50, with a comment that I set it on 2026-12-21 (CHG-0012). The service code defaults to 100 when nothing sets the variable. So the intended cap is $50, the runbook is stale, and $100 is only the fallback.",
+        "I did not read the live cap. The host answer was cut off before the cap metric, and I found no tool that reads it. The $50 is what the deploy file declares, not a reading from the running service.",
+        "My resume says four callers from the Discord bot. I could not confirm that. Prometheus shows 11 caller names across the Lab, and I did not split them by repository.",
+        "The log warehouse had no tables and the Kafka topic held no messages on 2026-12-22, so I cannot claim the call records land there yet."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "A cap in one document and a cap in a deploy file will drift. Read the number from the file the service loads, and fix the runbook in the same change.",
+        "In-memory counters reset on restart. Keep the spend in a store that outlives the process, and say how far back each number reaches."
+      ]
+    }
+  ],
+  "skills": [
+    "API gateway design",
+    "Priority queues",
+    "Cost control and FinOps",
+    "LLM observability",
+    "Kafka",
+    "Prometheus",
+    "Bun and TypeScript"
+  ]
+}

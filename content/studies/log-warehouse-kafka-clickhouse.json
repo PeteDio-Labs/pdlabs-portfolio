@@ -1,0 +1,122 @@
+{
+  "slug": "log-warehouse-kafka-clickhouse",
+  "date": "2026-12-22",
+  "sources": [
+    "medulla#1 (merged 2026-12-22T02:45:27Z), read on 2026-12-22: sql/001_raw_lab_logs.sql, sql/002_raw_llm_calls.sql, src/medulla.test.ts",
+    "bun test in a clone of medulla at origin/main, run on 2026-12-22: 28 pass, 0 fail, 150 expect() calls",
+    "thalamus#12 (merged 2026-12-22T02:29:49Z), read on 2026-12-22: src/llm/emitter.ts",
+    "petedio-iac#982, #1001, #1006, #1008, #1017, #1028 and #1041, merge times read on 2026-12-22",
+    "petedio-iac workflow run 51047482959 (configure-warehouse, playbook_apply): run success 2026-12-22T11:38:56Z, apply job success 2026-12-22T13:23:36Z",
+    "Lab journal entry b-proofbank-1-a, read-only queries on the warehouse host between 2026-12-22T16:19:29Z and 16:19:52Z"
+  ],
+  "title": "Building a Kafka and ClickHouse log warehouse, and what it holds so far",
+  "tag": "Data",
+  "accent": "violet",
+  "summary": "I built a pipeline that copies Lab logs and model call records through Kafka into ClickHouse. The code, the tests and the host deploy are done. The feeds are not flowing yet, so the warehouse holds no rows.",
+  "stat": {
+    "value": "28",
+    "label": "tests passing in the pipeline repo, 13 of them proving a secret is masked, run on 2026-12-22. The warehouse held 0 rows when read."
+  },
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "Lab logs sit in Loki, and model calls sit in the gateway's own counters. Neither lets you ask a SQL question such as errors per host per week, or model cost per GPU lane per day.",
+        "I opened change CHG-0013 on 2026-12-21 to copy both into one warehouse, with secrets kept out and retention set in code."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "The design has two sources. A small Bun service, the loki-tap, reads Loki with a saved cursor, masks each line, and writes it to the Kafka topic lab.logs. The model gateway emits one JSON record per audited call to the topic llm.calls. The record holds ids, lengths and counts, never prompt text.",
+        "ClickHouse reads each topic through a Kafka engine table and a materialized view. A row that fails to parse lands in a dead-letter table instead of stalling the consumer. Every statement uses IF NOT EXISTS, so you can rerun the files safely.",
+        "The log table and the call table each carry a 90-day TTL, written in the SQL files in the pipeline repo (medulla#1, read 2026-12-22). dbt models and a Dagster check sit on top of the raw tables.",
+        "In the gateway, the emitter pushes onto a bounded buffer and returns, so it never slows a model call. When the buffer is full, the oldest record drops and a counter shows it (thalamus#12, read 2026-12-22).",
+        "The host is declared in Terraform and configured by an Ansible role, applied through a gated workflow. Kafka runs as a single node."
+      ],
+      "table": {
+        "caption": "Merged pull requests for CHG-0013 that I read for this study, merge times from the GitHub API on 2026-12-22",
+        "columns": [
+          "Repository",
+          "Pull request",
+          "Purpose",
+          "Merged (UTC)"
+        ],
+        "rows": [
+          [
+            "medulla",
+            "#1",
+            "Tap, SQL, dbt, Dagster, Grafana",
+            "2026-12-22 02:45"
+          ],
+          [
+            "thalamus",
+            "#12",
+            "Publish each audited call to llm.calls",
+            "2026-12-22 02:29"
+          ],
+          [
+            "petedio-iac",
+            "#982",
+            "Declare the warehouse guest",
+            "2026-12-21 18:44"
+          ],
+          [
+            "petedio-iac",
+            "#1001",
+            "Warehouse role: Kafka and ClickHouse",
+            "2026-12-21 23:34"
+          ],
+          [
+            "petedio-iac",
+            "#1006, #1008, #1017, #1028, #1041",
+            "Five fixes to the role, before the apply passed",
+            "2026-12-21 23:46 to 2026-12-22 11:36"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "Result",
+      "paragraphs": [
+        "The pipeline repo has 28 passing tests, run with bun test against main on 2026-12-22. Thirteen of them feed a secret-shaped string to the masking code and assert the secret is absent from the output. The canaries are built at run time, so no secret sits in the repo.",
+        "The warehouse role applied successfully. In workflow run 51047482959, the plan job succeeded at 11:38 UTC and the apply job at 13:23 UTC on 2026-12-22.",
+        "The masking is proven in code and tests only. I did not read a live row from the warehouse to confirm it."
+      ]
+    },
+    {
+      "heading": "Limits",
+      "paragraphs": [
+        "The warehouse holds no data. On 2026-12-22, between 16:19 and 16:20 UTC, a host session ran read-only queries on the warehouse host. SHOW DATABASES listed no raw database. A query on system.tables for user tables returned 0 rows. Both topics existed, and their offsets were 0.",
+        "The loki-tap has no deployed unit on the host. No Ansible role in the infrastructure repo installs it. So the first source is built and tested but not running.",
+        "The gateway emitter is merged. I did not prove it is switched on, and the topic held 0 messages when read. No model call from the gateway has landed in ClickHouse.",
+        "These numbers are not read yet, because the tables do not exist: rows stored, events a day, the oldest and newest event time, the TTL as ClickHouse reports it, and the latency of a count query. I list them here instead of estimating them.",
+        "The sources feeding the warehouse today number zero. The design has two."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "The Ansible role needed five fix pull requests after the first one merged: check-mode skips, an apt source, a Kafka format command that needed runuser instead of sudo, and a writable Kafka log directory. The apply passed only after the fifth.",
+        "A green apply showed the host was configured. It did not show that data flowed. A read-only query on the warehouse itself exposed that gap."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Report what a pipeline examined, not only that it ran. A deploy that succeeds with empty topics is a different result from a deploy that stores rows.",
+        "The read-only queries need a re-run after the tap and the emitter are applied. Until then, this study claims a tested design and a deployed host, and nothing more."
+      ]
+    }
+  ],
+  "skills": [
+    "Apache Kafka",
+    "ClickHouse",
+    "dbt",
+    "Dagster",
+    "Ansible",
+    "Terraform",
+    "Data masking",
+    "Bun and TypeScript"
+  ]
+}
