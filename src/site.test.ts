@@ -2,7 +2,7 @@ import { test, expect } from 'bun:test';
 import { esc } from './html.ts';
 import { CHAPTERS, adventurePage } from './adventure.ts';
 import { ROLES } from './roles.ts';
-import { LOST, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
+import { LOST, roleStudies, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
 import { document as render } from './document.tsx';
 import { llmsTxt, robotsTxt, sitemapFiles, sitemapXml } from './seo.ts';
 import { motionScript } from './script.ts';
@@ -685,12 +685,14 @@ test('adventure: with no scene the page is text only, and with a scene it holds 
   const html = adventurePage(assets).body;
   expect((html.match(/class="toon-viewer3d/g) ?? []).length).toBeGreaterThanOrEqual(1);
   expect(html).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\bpve\d|\.ts\.net|\bvmid\b/i);
+});
+
 test('each role page lists its studies and sets its cover letter', () => {
   expect(ROLES.map((r) => r.letter)).toEqual(['A', 'B', 'C']);
   for (const r of ROLES) {
     const html = render(pageFor(`/roles/${r.slug}.html`)!);
     expect(html).toContain(r.name);
-    for (const slug of r.studies) expect(html).toContain(`href="/work/${slug}.html"`);
+    for (const { slug } of roleStudies(r)) expect(html).toContain(`href="/work/${slug}.html"`);
   }
   expect(home()).toContain('data-role-cover="data-platform"');
 });

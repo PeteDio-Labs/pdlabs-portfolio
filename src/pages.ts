@@ -549,8 +549,14 @@ const roleCover = (r: Role, h: 'h1' | 'h2' | 'h3', href = '') => `
     <span aria-hidden="true" class="block font-comic text-[6.5rem] leading-[.85] md:text-[8rem]" style="color:${HEX[r.accent]};-webkit-text-stroke:3px #061a20;text-shadow:5px 5px 0 #061a20">${r.letter}</span>
     <${h} class="m-0 mt-s2 text-title1 font-bold leading-tight"><span class="rounded bg-toon-paper px-1">${esc(r.name)}</span></${h}>
     <p class="m-0 mt-s3 max-w-[46ch] rounded bg-toon-paper px-1 text-title3 font-semibold">${esc(r.line)}</p>
-    ${href ? `<span class="mt-s4 inline-flex min-h-[44px] items-center rounded bg-toon-paper px-1 font-bold underline">See the ${esc(r.short.toLowerCase())} studies<span class="sr-only">, a page of ${r.studies.length} case studies</span></span>` : ''}
+    ${href ? `<span class="mt-s4 inline-flex min-h-[44px] items-center rounded bg-toon-paper px-1 font-bold underline">See the ${esc(r.short.toLowerCase())} studies<span class="sr-only">, a page of ${roleStudies(r).length} case studies</span></span>` : ''}
   </${href ? 'a' : 'div'}>`;
+
+/** The studies on a role's page: every study whose `tracks` names the role's letter, newest first, capped at six. Until a study carries `tracks`, the role's seeded list stands in. */
+export const roleStudies = (r: Role): CaseStudy[] => {
+  const tracked = studies.filter((s) => s.tracks?.includes(r.letter)).sort((a, b) => b.date.localeCompare(a.date));
+  return tracked.length ? tracked.slice(0, 6) : r.studies.map(bySlug);
+};
 
 const roleHref = (r: Role) => `/roles/${r.slug}.html`;
 
@@ -566,7 +572,7 @@ export function rolesPage(): Page {
 }
 
 export function rolePage(r: Role): Page {
-  const list = r.studies.map(bySlug);
+  const list = roleStudies(r);
   const body = `
     <section class="pt-s4 sm:pt-s6" aria-labelledby="role-h">
       <p class="m-0"><a class="toon-link inline-flex min-h-[44px] items-center" href="/roles.html">All roles</a></p>
