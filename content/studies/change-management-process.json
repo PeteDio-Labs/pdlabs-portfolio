@@ -101,5 +101,8 @@
     "the Discord bot's src/server/routes/post.ts and its post.test.ts at commit 1e6c8e2, read 2026-12-22 (five link buttons, six refused)",
     "portfolio repository pull requests 102, 103 and 104 via the GitHub REST API, read 2026-12-22",
     "the vault's Authentik system note, verified 2026-12-08, read 2026-12-22"
+  ],
+  "tracks": [
+    "C"
   ]
 }

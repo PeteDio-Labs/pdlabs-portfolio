@@ -102,5 +102,8 @@
     "Lab alert tool list_posts: 239 lines, 39 down matched with kind filter, read 2026-12-22",
     "Host read of the alert event log, the hub repeat count and the gateway metrics, journal bus answers b-proofbank-1-c and b-proofbank-1-d, read 2026-12-22 about 16:20 UTC",
     "Lab journal entry on reflex deploy run 51068196414 on main (ok=102, failed=0), read 2026-12-22"
+  ],
+  "tracks": [
+    "B"
   ]
 }
