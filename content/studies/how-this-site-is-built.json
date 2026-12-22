@@ -64,5 +64,8 @@
     "petedio-iac: modules/portfolio-site (cloudfront.tf, headers.tf, s3.tf, iam.tf, README.md) and environments/portfolio",
     "Portfolio production audit, 2026-11-13",
     "toonish-ui: README.md, CHANGELOG.md, CLAUDE.md at v0.2.0"
+  ],
+  "tracks": [
+    "B"
   ]
 }
