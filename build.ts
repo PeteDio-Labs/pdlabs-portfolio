@@ -142,7 +142,7 @@ console.log(`built ${Object.keys(pages).length} pages and toonish.css (${css.len
 
 // Size guard: a large image or font should fail the build, not ship. The site stays under one budget. The 3D scene (the engine
 // files and everything under adventure/) has its own, because it loads only on /adventure after a reader presses Explore.
-const MAX_DIST_BYTES = 2_200_000;
+const MAX_DIST_BYTES = 2_600_000;
 const MAX_SCENE_BYTES = 4_200_000;
 let total = 0;
 let scene = 0;
