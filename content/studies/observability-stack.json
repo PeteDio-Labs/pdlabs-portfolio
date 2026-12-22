@@ -4,7 +4,7 @@
   "title": "Watching a 23-host Lab with Prometheus, Grafana and Loki",
   "tag": "Observability",
   "accent": "yellow",
-  "summary": "Prometheus, Grafana and Loki run on one metrics host, built from Ansible roles. I counted what they cover, found one gap in the numbers, and did not find a proven incident to claim.",
+  "summary": "Prometheus, Grafana and Loki run on one metrics host, built from Ansible roles. The stack caught a stalled Vault audit watch on 2026-12-22, about 27 minutes after its last good run. The alert went to a digest, so nobody was paged.",
   "stat": {
     "value": "47 targets",
     "label": "active in Prometheus, 46 up, with 41 alert rules and 2 dashboards, read on 2026-12-22"
@@ -86,9 +86,19 @@
       }
     },
     {
+      "heading": "One stall it caught",
+      "paragraphs": [
+        "A timer checks the Vault audit log every two minutes for privileged writes. On 2026-12-22 its last good run started at 18:03:56 UTC. The run at 18:05:56 failed, and so did the runs after it.",
+        "The rule vault-audit-watch-stale fires when no run has succeeded for 1,200 seconds. The alert log recorded it at 18:31:26 UTC with a value of 1,649.6 seconds, about 27 minutes after the last good run.",
+        "The rule was filed as a digest, not a direct message, so nobody was paged. That is the main failure in this story. The stack noticed, and it did not tell me loudly enough.",
+        "The cause was the watch's own alert. A protected Vault apply produced dozens of findings, the message was longer than the hub accepts, and the hub answered HTTP 400. The watch kept its window unread, so each later run failed the same way.",
+        "The fix merged as petedio-iac#1060 at 19:41 UTC. It cuts the message to the hub's limit and turns a stalled watch into a direct message. The watch was sending again at 19:45 UTC."
+      ]
+    },
+    {
       "heading": "What went wrong",
       "paragraphs": [
-        "I cannot name an incident this stack caught. Lab Villains breaks decoy containers on purpose, but those strikes are scored by Uptime Kuma, not by Prometheus or Loki. I describe that work in the study on chaos testing and do not repeat it here. I found no pull request, work item, alert id or journal entry that shows a Prometheus rule or a Loki query catching a real fault.",
+        "Until 2026-12-22 I could not name a fault this stack caught. Lab Villains breaks decoy containers on purpose, but Uptime Kuma scores those strikes, not Prometheus or Loki. I describe that work in the study on chaos testing.",
         "The closest case is a pool suspension on 2026-11-08. A USB enclosure dropped and Plex failed to read the library for 75 minutes. I found it when an episode would not play, not through an alert. It recurred on 2026-11-13. That incident is why the pool-state rules exist, and the incident note records it. It shows a gap the stack now covers, not a catch.",
         "One rule paged wrongly. On 2026-12-06 the disk-fills-soon rule paged for three hosts with values near negative 1 MB. A six-hour fit read the nightly backup restart as a trend. I widened the fit to a day, added a free-space guard and raised the wait to 12 runs. The comment in the rules file on main records this. I did not find the pull request that changed it.",
         "The 47 targets include 1 node target that was down at the read. I did not look into the cause, so I do not know whether it is a real fault or a retired host.",
@@ -107,7 +117,7 @@
       "heading": "Lesson",
       "paragraphs": [
         "Count what the alerts examine, not only what they find. A rule that returns nothing looks green. I added a rule that fires when fewer than 15 exporters answer, so an empty store reads as a failure.",
-        "This study proves coverage, not catches. I will claim a catch once a rule's firing is tied to an alert id and a fix."
+        "A caught fault is not a delivered one. Choose whether a rule pages by what stays unwatched while it fires."
       ]
     }
   ],
@@ -127,7 +137,10 @@
     "petedio-iac main, read 2026-12-22: Prometheus, metric-alerts, Loki, Alloy and Grafana role files (23 node targets, 20 probe targets, 41 rules, 2 dashboard files)",
     "Prometheus targets and rules APIs, Grafana search API and Loki count queries on the metrics host, read 2026-12-22 16:19 to 16:20 UTC by a host session and logged in the Lab journal",
     "Loki count queries (host session, 2026-12-22 16:19 UTC, logged in the Lab journal) and the Uptime Kuma monitor read, 2026-12-22 about 16:25 UTC",
-    "Incident note for 2026-11-08, media pools suspended, in the vault"
+    "Incident note for 2026-11-08, media pools suspended, in the vault",
+    "Lab alert log entry AL-RH56X (rule vault-audit-watch-stale, 2026-12-22T18:31:26Z, value 1649.582, severity digest), read 2026-12-22",
+    "Lab journal entry b-bella-gaps-r3: the watch unit's journal, 17:50 to 19:30 UTC, read by a host session 2026-12-22",
+    "petedio-iac#1060 (merged 2026-12-22T19:41:34Z) and ansible/roles/metric-alerts/defaults/main.yml, read 2026-12-22"
   ],
   "tracks": [
     "A"
