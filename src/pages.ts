@@ -553,8 +553,8 @@ const roleCover = (r: Role, h: 'h1' | 'h2' | 'h3', href = '') => `
   </${href ? 'a' : 'div'}>`;
 
 /** The studies on a role's page: every study whose `tracks` names the role's letter, newest first, capped at six. Until a study carries `tracks`, the role's seeded list stands in. */
-export const roleStudies = (r: Role): CaseStudy[] => {
-  const tracked = studies.filter((s) => s.tracks?.includes(r.letter)).sort((a, b) => b.date.localeCompare(a.date));
+export const roleStudies = (r: Role, all: CaseStudy[] = studies): CaseStudy[] => {
+  const tracked = all.filter((s) => s.tracks?.includes(r.letter)).sort((a, b) => b.date.localeCompare(a.date));
   return tracked.length ? tracked.slice(0, 6) : r.studies.map(bySlug);
 };
 

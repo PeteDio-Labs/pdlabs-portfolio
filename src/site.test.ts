@@ -7,7 +7,7 @@ import { document as render } from './document.tsx';
 import { llmsTxt, robotsTxt, sitemapFiles, sitemapXml } from './seo.ts';
 import { motionScript } from './script.ts';
 
-import { site, studies, featured, latest, fit } from './content.ts';
+import { site, studies, featured, latest, fit, type CaseStudy } from './content.ts';
 
 // The client bundle, as the build writes it. It carries the router, the app and the kit's behaviour.
 const built = await Bun.build({ entrypoints: ['src/client.tsx'], target: 'browser', format: 'iife', define: { 'process.env.CF_ANALYTICS_TOKEN': '""' }, plugins: [{ name: 'content', setup(b) { b.onResolve({ filter: /(^|\/)content\.ts$/ }, () => ({ path: 'c', namespace: 'c' })); b.onLoad({ filter: /.*/, namespace: 'c' }, () => ({ loader: 'js', contents: `export * from ${JSON.stringify(import.meta.dir + '/content-core.ts')}; export const studies = [], fit = {}, featured = {}, latest = undefined, tags = [];` })); } }] });
@@ -685,6 +685,15 @@ test('adventure: with no scene the page is text only, and with a scene it holds 
   const html = adventurePage(assets).body;
   expect((html.match(/class="toon-viewer3d/g) ?? []).length).toBeGreaterThanOrEqual(1);
   expect(html).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\bpve\d|\.ts\.net|\bvmid\b/i);
+});
+
+test('a study lists on the roles its tracks name, newest first, and the seed list stands in when none do', () => {
+  const [a, b, c] = [studies[0], studies[1], studies[2]];
+  const tag = (s: CaseStudy, date: string, tracks: ('A' | 'B' | 'C')[]) => ({ ...s, date, tracks });
+  const all = [tag(a, '2026-01-01', ['A']), tag(b, '2026-03-01', ['A', 'B']), tag(c, '2026-02-01', ['B'])];
+  expect(roleStudies(ROLES[0], all).map((s) => s.slug)).toEqual([b.slug, a.slug]);
+  expect(roleStudies(ROLES[1], all).map((s) => s.slug)).toEqual([b.slug, c.slug]);
+  expect(roleStudies(ROLES[2], all).map((s) => s.slug)).toEqual(ROLES[2].studies);
 });
 
 test('each role page lists its studies and sets its cover letter', () => {

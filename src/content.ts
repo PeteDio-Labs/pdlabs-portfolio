@@ -25,7 +25,7 @@ function check(file: string, s: any): CaseStudy {
   if (!s.stat?.value || !s.stat?.label) bad('"stat" needs a value and a label');
   if (!Array.isArray(s.sections) || !s.sections.length) bad('"sections" must be a non-empty list');
   if (!Array.isArray(s.skills)) bad('"skills" must be a list');
-  if (s.tracks !== undefined && (!Array.isArray(s.tracks) || s.tracks.some((t: unknown) => !['A', 'B', 'C'].includes(t as string)))) bad('"tracks" must be a list of A, B or C');
+  if (s.tracks !== undefined && (!Array.isArray(s.tracks) || !s.tracks.length || new Set(s.tracks).size !== s.tracks.length || s.tracks.some((t: unknown) => !['A', 'B', 'C'].includes(t as string)))) bad('"tracks" must be a non-empty list of A, B or C with no repeats');
   const text = (v: unknown): v is string => typeof v === 'string' && v.trim() !== '';
   if (s.facts !== undefined) {
     if (!Array.isArray(s.facts) || s.facts.length < 2 || s.facts.length > 4) bad('"facts" needs 2 to 4 entries');
