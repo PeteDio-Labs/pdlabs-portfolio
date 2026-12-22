@@ -147,7 +147,7 @@
         "The deploy playbook on origin/main sets the monthly cap variable to 50, with a comment that I set it on 2026-12-21 (CHG-0012). The service code defaults to 100 when nothing sets the variable. So the intended cap is $50, and $100 is only the fallback.",
         "The deploy file and the running service now agree: the live cap is $50, so $100 in the code is only a fallback. I read the live value only after the first version of this study went out.",
         "Prometheus shows 11 caller names and the journal shows 13, because the two cover different windows. Neither is a count of callers to date.",
-        "The log warehouse's model-call table held 0 rows on 2026-12-22 at about 17:48 UTC, so I cannot claim the call records land there yet."
+        "The log warehouse's model-call table held 0 rows on 2026-12-22 at about 17:48 UTC and 1 row at about 20:24 UTC. So one record has landed, and I cannot claim that every call does."
       ]
     },
     {
