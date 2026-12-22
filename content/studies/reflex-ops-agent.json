@@ -76,7 +76,7 @@
       "paragraphs": [
         "The alert log records the probe's own text, not the Discord message after the edit. None of the 39 down events shows a hint or a change line, so I cannot prove from a log that a real down alert carried them. The proof is the code, a deploy that succeeded and a gateway caller seen in stored history. I did not read the tests.",
         "The 15 suppressed duplicates come from the hub's repeat gate only. The code skips triage for a monitor that already has a hint, but nothing counts those skips, so I report no figure for them.",
-        "On 2026-12-22 at 16:57 UTC a host session checked the running Reflex service, by names only: the Loki address setting that the change reader uses is set, in the service's environment file and in the process environment. The separate setting for the lab tool that reads the change feed is not set in that service. So the change line is switched on for down alerts.",
+        "On 2026-12-22 at 16:57 UTC a host session checked the running Reflex service, by names only: the Loki address setting that the change reader uses is set, in the service's environment file and in the process environment. The separate setting for the lab tool that reads the change feed is not set in that service. So the setting the change line needs is present. I did not read a down alert that carried the line.",
         "The README documented the model hint but not the change field when I read it. A pull request that adds that section, and that stores a flag and a line count for each down alert, reflex#286, was open when I wrote this. Until it merges and deploys, the alert log cannot show that a real alert carried either part."
       ]
     },
