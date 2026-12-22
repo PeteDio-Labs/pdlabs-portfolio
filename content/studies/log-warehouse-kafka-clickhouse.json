@@ -9,15 +9,17 @@
     "petedio-iac workflow run 51047482959 (configure-warehouse, playbook_apply): run success 2026-12-22T11:38:56Z, apply job success 2026-12-22T13:23:36Z",
     "petedio-iac workflow run 51127173912 (lab_probe warehouse), created 2026-12-22T17:46:29Z, job log read 2026-12-22: row counts, host count, disk bytes, query time, five-minute rows, tap health, topic end offset",
     "medulla#6 (merged 2026-12-22T17:43:14Z) and medulla#7 (merged 2026-12-22T17:49:04Z), PR descriptions and diffs read 2026-12-22",
-    "medulla sql/001_raw_lab_logs.sql and sql/002_raw_llm_calls.sql on main: 90-day TTL lines, read 2026-12-22"
+    "medulla sql/001_raw_lab_logs.sql and sql/002_raw_llm_calls.sql on main: 90-day TTL lines, read 2026-12-22",
+    "petedio-iac workflow run 51139707599 (lab_probe warehouse), created 2026-12-22T18:44:21Z, job log read 2026-12-22: log and metric row counts, series, disk bytes, query time, tap health",
+    "medulla#8 (merged 2026-12-22T18:07:04Z) and sql/003_raw_metrics.sql on main, read 2026-12-22"
   ],
   "title": "Building a Kafka and ClickHouse log warehouse, and what it holds so far",
   "tag": "Data",
   "accent": "violet",
-  "summary": "I built a pipeline that copies Lab logs through Kafka into ClickHouse. A read-only probe on 2026-12-22 found 51,838 log rows from 16 hosts in the warehouse and none in the dead-letter table. The model-call feed is still empty.",
+  "summary": "I built a pipeline that copies Lab logs and metric rollups through Kafka into ClickHouse. A read-only probe on 2026-12-22 found 60,101 log rows from 16 hosts, 296,788 metric rows and no dead letters. The model-call feed is still empty.",
   "stat": {
-    "value": "51,838",
-    "label": "log rows in the warehouse from 16 hosts, read by a read-only probe on 2026-12-22 at about 17:48 UTC. The model-call table held 0 rows."
+    "value": "60,101",
+    "label": "log rows in the warehouse from 16 hosts, read by a read-only probe on 2026-12-22 at about 18:47 UTC. The metrics table held 296,788 rows and the model-call table 0."
   },
   "sections": [
     {
@@ -30,11 +32,12 @@
     {
       "heading": "What I built",
       "paragraphs": [
-        "The design has two sources. A small Bun service, the loki-tap, reads Loki with a saved cursor, masks each line, and writes it to the Kafka topic lab.logs. The model gateway emits one JSON record per audited call to the topic llm.calls. The record holds ids, lengths and counts, never prompt text.",
+        "The first design had two sources. A small Bun service, the loki-tap, reads Loki with a saved cursor, masks each line, and writes it to the Kafka topic lab.logs. The model gateway emits one JSON record per audited call to the topic llm.calls. The record holds ids, lengths and counts, never prompt text.",
         "ClickHouse reads each topic through a Kafka engine table and a materialized view. A row that fails to parse lands in a dead-letter table instead of stalling the consumer. Every statement uses IF NOT EXISTS, so you can rerun the files safely.",
         "The log table and the call table each carry a 90-day TTL, written in the SQL files in the pipeline repo (medulla#1, read 2026-12-22). dbt models and a Dagster check sit on top of the raw tables.",
         "In the gateway, the emitter pushes onto a bounded buffer and returns, so it never slows a model call. When the buffer is full, the oldest record drops and a counter shows it (thalamus#12, read 2026-12-22).",
-        "The host is declared in Terraform and configured by an Ansible role, applied through a gated workflow. Kafka runs as a single node."
+        "The host is declared in Terraform and configured by an Ansible role, applied through a gated workflow. Kafka runs as a single node.",
+        "A third feed followed the first two. With a Prometheus address set, the same tap copies 5-minute rollups of host and service metrics to the topic lab.metrics, and ClickHouse keeps them in raw.metrics for 90 days. A first run reads 7 days of history (medulla#8, merged 2026-12-22 at 18:07 UTC)."
       ],
       "table": {
         "caption": "Merged pull requests for CHG-0013 that I read for this study, merge times from the GitHub API on 2026-12-22",
@@ -84,46 +87,61 @@
         "The pipeline repo has 28 passing tests, run with bun test against main on 2026-12-22. Thirteen of them feed a secret-shaped string to the masking code and assert the secret is absent from the output. The canaries are built at run time, so no secret sits in the repo.",
         "The warehouse role applied successfully. In workflow run 51047482959, the plan job succeeded at 11:38 UTC and the apply job at 13:23 UTC on 2026-12-22.",
         "The masking is proven in code and tests only. The probe counted rows. I did not read row text, so I did not confirm masking on live rows.",
-        "A read-only probe of the warehouse ran in petedio-iac workflow run 51127173912 on 2026-12-22, created at 17:46 UTC. I read its job log. The raw log table held 51,838 rows from 16 hosts, the oldest at 16:23:44 UTC and the newest at 17:44:33 UTC. The dead-letter table held 0 rows. The Kafka topic's end offset matched the row count."
+        "A read-only probe of the warehouse ran in petedio-iac workflow run 51127173912 on 2026-12-22, created at 17:46 UTC. I read its job log. The raw log table held 51,838 rows from 16 hosts, the oldest at 16:23:44 UTC and the newest at 17:44:33 UTC. The dead-letter table held 0 rows. The Kafka topic's end offset matched the row count.",
+        "A second probe, run 51139707599, was created at 18:44 UTC the same day. I read its job log. The log table had grown to 60,101 rows, the newest at 18:47:02 UTC, and the metrics table held 296,788 rows. The last hour of metrics held 159 series. The dead-letter table still held 0 rows."
       ],
       "table": {
-        "caption": "Warehouse reads from the probe in run 51127173912, 2026-12-22",
+        "caption": "Warehouse reads from two probes on 2026-12-22: run 51127173912 (about 17:48 UTC) and run 51139707599 (about 18:47 UTC)",
         "columns": [
           "Measure",
-          "Value"
+          "17:48 UTC",
+          "18:47 UTC"
         ],
         "rows": [
           [
             "Rows in the log table",
-            "51,838"
+            "51,838",
+            "60,101"
           ],
           [
             "Hosts that sent logs",
+            "16",
             "16"
           ],
           [
             "Rows in the last hour",
-            "29,218"
+            "29,218",
+            "7,981"
           ],
           [
             "Rows in the dead-letter table",
+            "0",
             "0"
           ],
           [
             "Rows in the model-call table",
+            "0",
             "0"
           ],
           [
-            "Bytes on disk for the log table",
-            "1,003,758"
+            "Rows in the metrics table",
+            "Not built yet",
+            "296,788"
           ],
           [
-            "Group-by query for the busiest unit (18,086 rows)",
-            "8 ms"
+            "Bytes on disk for the log table",
+            "1,003,758",
+            "1,611,999"
+          ],
+          [
+            "Group-by query for the busiest unit",
+            "8 ms (18,086 rows)",
+            "8 ms (20,987 rows)"
           ],
           [
             "Tap health flags",
-            "ok, flowing, Loki and Kafka all true"
+            "ok, flowing, Loki and Kafka all true",
+            "ok, metrics, passing, flowing, Loki and Kafka all true"
           ]
         ]
       }
@@ -132,8 +150,8 @@
       "heading": "Limits",
       "paragraphs": [
         "The model-call table holds 0 rows. The broker listens on the loopback address only, so the gateway, which runs on another host, cannot publish to it. No model call from the gateway has landed in ClickHouse.",
-        "The dbt models, the Dagster checks and the Grafana boards are not live. The dbt SQL ran only against a fixture in an embedded ClickHouse in tests. No source beyond the two feeds exists yet.",
-        "The log feed is one of the design's two sources, so the warehouse has one working source and one blocked. The 90-day retention rule is in the SQL files on main (medulla, read 2026-12-22). I did not read the TTL back from ClickHouse.",
+        "The dbt models, the Dagster checks and the Grafana boards are not live. The dbt SQL ran only against a fixture in an embedded ClickHouse in tests. No source beyond logs, metrics and model calls exists yet.",
+        "Two feeds work, logs and metrics, and the model-call feed is blocked. The 90-day retention rule is in the SQL files on main (medulla, read 2026-12-22, including the metrics table). I did not read the TTL back from ClickHouse.",
         "Rows per five minutes read 214 to 351 in steady state, with one burst of 6,634 rows in the five minutes from 17:25 UTC. I did not establish what caused the burst."
       ]
     },
