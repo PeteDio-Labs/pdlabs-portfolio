@@ -4,7 +4,7 @@
   "sources": [
     "thalamus repository, origin/main at f83dc5c, read 2026-12-22 (src/llm/runtime.ts, gateway.ts, batch.ts, queue.ts, README.md)",
     "GitHub search, repo thalamus: 'is:pr is:merged' returned 22, 'is:pr is:open' returned 0, read 2026-12-22 UTC",
-    "petedio-iac origin/main: ansible/playbooks/configure-pete-bot.yml (cap 50) and docs/runbooks/api-spend-cap.md (cap 0), read 2026-12-22",
+    "petedio-iac origin/main: ansible/playbooks/configure-pete-bot.yml (cap 50) and docs/runbooks/api-spend-cap.md (cap 0 before petedio-iac#1043, cap 50 after it merged 2026-12-22T18:13:42Z), read 2026-12-22",
     "Lab host session answer b-proofbank-1-c: gateway metrics and Prometheus, read 2026-12-22 16:20 UTC",
     "Gateway metrics read on the gateway host by a host session, 2026-12-22 16:57 UTC (Hippocampus journal entry b-gaps-1-g2a)",
     "Gateway journal caller counts, read 2026-12-22 16:57 UTC (journal entry b-gaps-1-g2b)"
@@ -12,7 +12,7 @@
   "title": "Routing every model call through one gateway with a spend cap",
   "tag": "Platform",
   "accent": "red",
-  "summary": "One service routes, queues, prices and records the Lab's model calls, and refuses hosted calls past a monthly cap. The running service reports a $50 cap. Refused calls are not counted yet, and one runbook still says $0.",
+  "summary": "One service routes, queues, prices and records the Lab's model calls, and refuses hosted calls past a monthly cap. The running service reports a $50 cap. Refused calls are not counted yet.",
   "stat": {
     "value": "$50",
     "label": "monthly cap on hosted model spend, read from the running gateway's own metric on 2026-12-22 at 16:57 UTC; spend that month was about $0.0000057"
@@ -143,11 +143,11 @@
     {
       "heading": "What went wrong",
       "paragraphs": [
-        "Two documents disagreed on the cap. The spend-cap runbook in the infrastructure repository says the cap is $0, because I chose local Qwen only on 2026-11-07. It also says the Anthropic gateway is retired. That text predates this gateway, and the runbook still said so on origin/main when I read it. A pull request that corrects it, petedio-iac#1043, was open when I wrote this.",
-        "The deploy playbook on origin/main sets the monthly cap variable to 50, with a comment that I set it on 2026-12-21 (CHG-0012). The service code defaults to 100 when nothing sets the variable. So the intended cap is $50, the runbook is stale, and $100 is only the fallback.",
+        "Two documents disagreed on the cap. The spend-cap runbook in the infrastructure repository said the cap was $0, because I chose local Qwen only on 2026-11-07. It also said the Anthropic gateway was retired. That text predated this gateway. petedio-iac#1043 corrected the runbook and merged on 2026-12-22 at 18:13 UTC.",
+        "The deploy playbook on origin/main sets the monthly cap variable to 50, with a comment that I set it on 2026-12-21 (CHG-0012). The service code defaults to 100 when nothing sets the variable. So the intended cap is $50, and $100 is only the fallback.",
         "The deploy file and the running service now agree: the live cap is $50, so $100 in the code is only a fallback. I read the live value only after the first version of this study went out.",
         "Prometheus shows 11 caller names and the journal shows 13, because the two cover different windows. Neither is a count of callers to date.",
-        "The log warehouse had no tables and the Kafka topic held no messages on 2026-12-22, so I cannot claim the call records land there yet."
+        "The log warehouse's model-call table held 0 rows on 2026-12-22 at about 17:48 UTC, so I cannot claim the call records land there yet."
       ]
     },
     {
