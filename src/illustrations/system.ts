@@ -35,7 +35,7 @@ export const gateway = () =>
     arrow('M81 75H112') + arrow('M206 66L232 37') + arrow('M206 84L232 113') + '<text x="161" y="126" text-anchor="middle">cap $50</text>');
 
 export const weekly = () =>
-  draw('weekly', 146, `Pull requests merged each week: ${WEEKS.map(([d, n], i) => `week of ${/^\d/.test(d) ? `${i < 4 ? 'Nov' : 'Dec'} ${d}` : d}, ${n}`).join('; ')}.`,
+  draw('weekly', 146, `Pull requests merged each week: ${WEEKS.map(([d, n], i) => `week of ${/^\d/.test(d) ? `${i < 5 ? 'Nov' : 'Dec'} ${d}` : d}, ${n}`).join('; ')}.`,
     WEEKS.map(([d, n], i) => {
       const h = Math.max(3, Math.round((n / 247) * 100)), x = 8 + i * 44;
       return `<rect x="${x}" y="${122 - h}" width="30" height="${h}" rx="3" fill="${BLUE}"/><text x="${x + 15}" y="${116 - h}" text-anchor="middle">${n}</text><text x="${x + 15}" y="140" text-anchor="middle">${d}</text>`;
