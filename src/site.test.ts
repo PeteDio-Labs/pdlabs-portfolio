@@ -1,6 +1,7 @@
 import { test, expect } from 'bun:test';
 import { esc } from './html.ts';
-import { CHAPTERS, adventurePage } from './adventure.ts';
+import { adventurePage } from './adventure.ts';
+import { PARTS } from './adventure-data.ts';
 import { ROLES } from './roles.ts';
 import { LOST, roleStudies, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
 import { document as render } from './document.tsx';
@@ -678,20 +679,13 @@ test('a study page prints its last-updated date in Eastern time, and only when t
   expect(studyPage({ ...s, updated: undefined }).body).not.toContain('Last updated');
 });
 
-test('adventure: six chapters, one per layer, and each link goes to a study that exists', () => {
-  expect(CHAPTERS.map((c) => c.id)).toEqual(['hardware', 'platform', 'data', 'identity_edge', 'delivery', 'change']);
+test('adventure: seven parts in text, each case study link goes to a study that exists, and no private detail', () => {
   const html = adventurePage().body;
-  expect((html.match(/<h2 id="ch-/g) ?? []).length).toBe(6);
-  for (const c of CHAPTERS) if (c.study) expect(html).toContain(`href="/work/${c.study}.html"`);
+  expect(PARTS.map((p) => p.id)).toEqual(['prefrontal', 'cortex', 'thalamus', 'hippocampus', 'callosum', 'cerebellum', 'occipital']);
+  expect((html.match(/<h2 id="part-/g) ?? []).length).toBe(7);
+  for (const p of PARTS) if (p.study) expect(html).toContain(`href="/work/${p.study}.html"`);
+  expect(JSON.stringify(PARTS) + html).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\bpve\d|\.ts\.net|\bvmid\b/i);
   expect(pageFor('/adventure.html')?.remote).toBe(true);
-});
-
-test('adventure: with no scene the page is text only, and with a scene it holds one viewer and no private detail', () => {
-  expect(adventurePage(null).body).not.toContain('toon-viewer3d');
-  const assets = { model: '/adventure/lab.glb', still: '/adventure/lab.png', layers: Object.fromEntries(CHAPTERS.map((c) => [c.id, `/adventure/${c.id}.png`])) };
-  const html = adventurePage(assets).body;
-  expect((html.match(/class="toon-viewer3d/g) ?? []).length).toBeGreaterThanOrEqual(1);
-  expect(html).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\bpve\d|\.ts\.net|\bvmid\b/i);
 });
 
 test('a study lists on the roles its tracks name, newest first, and the seed list stands in when none do', () => {
