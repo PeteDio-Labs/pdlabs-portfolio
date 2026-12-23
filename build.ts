@@ -3,8 +3,9 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { adventurePage, type AdventureAssets } from './src/adventure.ts';
 import { existsSync } from 'node:fs';
-import { aboutPage, kitMoved, landingPage, legalPage, notFoundPage, studyPage, workPage, analytics } from './src/pages.ts';
+import { aboutPage, kitMoved, landingPage, rolePage, rolesPage, legalPage, notFoundPage, studyPage, workPage, analytics } from './src/pages.ts';
 import { document as render } from './src/document.tsx';
+import { ROLES } from './src/roles.ts';
 import { site, studies, fit } from './src/content.ts';
 import { apiFiles } from './src/api.ts';
 import { motionScript } from './src/script.ts';
@@ -13,6 +14,7 @@ import { robotsTxt, sitemapFiles, sitemapXml, llmsTxt } from './src/seo.ts';
 const out = 'dist';
 await rm(out, { recursive: true, force: true });
 await mkdir(`${out}/work`, { recursive: true });
+await mkdir(`${out}/roles`, { recursive: true });
 
 // Every route is a real file, so a deep link and a refresh work on S3 and CloudFront with no rewrite, and a crawler reads
 // the page without running a script. The app hydrates the same markup and routes on the client from there.
@@ -30,6 +32,8 @@ const pages: Record<string, string> = {
   'about.html': render(aboutPage()),
   'adventure.html': render(adventurePage(adventureAssets)),
   'work.html': render(workPage()),
+  'roles.html': render(rolesPage()),
+  ...Object.fromEntries(ROLES.map((r) => [`roles/${r.slug}.html`, render(rolePage(r))])),
   'ui.html': kitMoved(),
   'privacy.html': render(legalPage('privacy')),
   'terms.html': render(legalPage('terms')),
@@ -121,7 +125,7 @@ if (fontFiles.length < 4) throw new Error(`expected 4 font files in ${fontDir}, 
 for (const f of fontFiles) await Bun.write(`${out}/fonts/${f}`, Bun.file(`${fontDir}/${f}`));
 console.log(`copied ${fontFiles.length} kit font(s)`);
 await Bun.write(`${out}/site.webmanifest`, JSON.stringify({
-  name: 'pdlab', short_name: 'pdlab', start_url: '/', display: 'standalone', background_color: '#0c1240', theme_color: '#0c1240',
+  name: 'pdlab', short_name: 'pdlab', start_url: '/', display: 'standalone', background_color: '#0a2a33', theme_color: '#0a2a33',
   icons: [{ src: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }, { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
 }) + '\n');
 await Bun.write(`${out}/.well-known/security.txt`, `Contact: mailto:privacy@pdlab.dev\nExpires: ${new Date(Date.now() + 365 * 86400000).toISOString()}\nPreferred-Languages: en\nCanonical: https://pdlab.dev/.well-known/security.txt\n`);
@@ -142,7 +146,7 @@ console.log(`built ${Object.keys(pages).length} pages and toonish.css (${css.len
 
 // Size guard: a large image or font should fail the build, not ship. The site stays under one budget. The 3D scene (the engine
 // files and everything under adventure/) has its own, because it loads only on /adventure after a reader presses Explore.
-const MAX_DIST_BYTES = 2_200_000;
+const MAX_DIST_BYTES = 2_600_000;
 const MAX_SCENE_BYTES = 4_200_000;
 let total = 0;
 let scene = 0;

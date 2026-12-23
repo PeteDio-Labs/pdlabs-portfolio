@@ -123,5 +123,9 @@
     "Terraform and Vault",
     "Human-in-the-loop approval",
     "AWS IAM"
+  ],
+  "tracks": [
+    "A",
+    "C"
   ]
 }

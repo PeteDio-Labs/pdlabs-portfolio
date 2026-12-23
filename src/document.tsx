@@ -19,7 +19,7 @@ export function document(page: Page): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0c1240">
+<meta name="theme-color" content="#0a2a33">
 <title>${esc(t)}</title>
 <meta name="description" content="${esc(page.description)}">
 <link rel="canonical" href="${url}">
