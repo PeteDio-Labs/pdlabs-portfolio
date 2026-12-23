@@ -50,7 +50,7 @@
 .lab-flow-back .lab-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 359px) { .lab-fig > b { font-size: 1.05rem; } .lab-stage-name { font-size: 1.3rem; } .lab-stage-icon { width: 26px; height: 26px; } .lab-stage { grid-template-columns: 6.4rem minmax(0, 1fr); column-gap: .5rem; } }
 /* Four stages in a row leave each too narrow for two figures side by side until the page is wide. */
-@media (min-width: 768px) and (max-width: 1023px) { .lab-flow > li:not(.lab-flow-back) .lab-figs { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 900px) and (max-width: 1023px) { .lab-flow > li:not(.lab-flow-back) .lab-figs { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 900px) {
   .lab-flow { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px; }
   .lab-flow > li + li::before { left: -22px; top: calc(50% - 8px); border: 8px solid transparent; border-left: 12px solid var(--color-toon-paper); border-right: 0; }
