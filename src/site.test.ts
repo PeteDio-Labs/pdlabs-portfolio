@@ -1,7 +1,8 @@
 import { test, expect } from 'bun:test';
 import { esc } from './html.ts';
 import { ROLES } from './roles.ts';
-import { LOST, roleStudies, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
+import { LOST, PARTS, roleStudies, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
+import { WEEKS } from './illustrations/system.ts';
 import { document as render } from './document.tsx';
 import { llmsTxt, robotsTxt, sitemapFiles, sitemapXml } from './seo.ts';
 import { motionScript } from './script.ts';
@@ -59,54 +60,42 @@ test('the nav is the same on every page and marks the current one, and each tab 
   for (const id of ['about', 'how', 'review']) expect(home()).not.toContain(`id="${id}"`);
 });
 
-test('home leads with the featured study, then the three newest others, and links to /work', () => {
+test('home shows every part of the lab, each with a picture and the study behind it', () => {
   const html = home();
-  const rest = studies.filter((s) => s !== featured).slice(0, 3);
-  expect(rest).toHaveLength(3);
-  expect(rest[0]).toBe(latest!);
-  expect(html).toContain(`/work/${featured.slug}.html`);
-  for (const s of rest) expect(html).toContain(`/work/${s.slug}.html`);
-  expect(html.match(/<article[^>]* data-home="lead"/g)?.length).toBe(1);
-  expect(html.match(/<article[^>]* data-home="card"/g)?.length).toBe(3);
-  // The lead comes first, and the cards are the compact kind: no summary.
-  expect(html.indexOf('data-home="lead"')).toBeLessThan(html.indexOf('data-home="card"'));
-  const cards = html.split('data-home="card"').slice(1).map((c) => c.slice(0, c.indexOf('</article>')));
-  for (const c of cards) expect(c).not.toMatch(/<p class="my-0">/);
+  expect(html.match(/<article[^>]* data-home="part"/g)?.length).toBe(PARTS.length);
+  for (const p of PARTS) expect(html).toContain(`href="/work/${p.study}.html"`);
+  for (const card of html.split('data-home="part"').slice(1)) expect(card.slice(0, card.indexOf('</article>'))).toMatch(/<svg class="system-draw"|<img class="system-screen"/);
   expect(html).toContain('href="/work.html"');
-  // On a phone the row is a pile of cards you flip through, labelled, with real links in every card.
-  expect(html).toMatch(/role="group" aria-roledescription="carousel" aria-label="More recent case studies"/);
 });
 
-test('the proof strip reads its figures from the studies and links each to its source', () => {
-  const html = home();
-  const gate = studies.find((s) => s.slug === 'agent-merge-gate')!;
-  const rack = studies.find((s) => s.slug === 'rack-loss-recovery')!;
-  const patching = studies.find((s) => s.slug === 'fleet-patching')!;
-  // 1,200+ is the one figure with no field of its own, so this guards it against its source.
-  expect(gate.summary).toContain('Over 1,200 pull requests');
-  // The patching label names the guest count, which lives in that study's own stat label.
-  expect(patching.stat.label).toContain('across 21 guests');
-  const cells = [...html.matchAll(/<a class="toon-strip-item" href="([^"]+)"><span class="toon-strip-value"[^>]*>([^<]*)<\/span>/g)].map((m) => [m[1], m[2]]);
-  expect(cells).toEqual([
-    ['/work/agent-merge-gate.html', '1,200+'],
-    ['/work/rack-loss-recovery.html', esc(rack.stat.value)],
-    ['/work/fleet-patching.html', esc(patching.stat.value)],
-    ['/work.html', String(studies.length)],
-  ]);
-  expect(html.indexOf('toon-strip')).toBeGreaterThan(html.indexOf('toon-blink'));
-  expect(html.indexOf('toon-strip')).toBeLessThan(html.indexOf('id="work"'));
+test('every figure on the home page is in the study it links to', () => {
+  const study = (slug: string) => JSON.stringify(studies.find((s) => s.slug === slug));
+  const said: [string, string[]][] = [
+    ['lab-mcp-audited-tools', ['8 of 39']],
+    ['thalamus-model-gateway', ['$50']],
+    ['agent-merge-gate', ['Over 1,200 pull requests']],
+    ['lab-runner-keyless-and-short-lived', ['30-minute']],
+    ['rack-loss-recovery', ['about four hours']],
+    ['observability-stack', ['47 targets', '46 up', '41 alert rules']],
+    ['log-warehouse-kafka-clickhouse', ['101,417', '19 hosts', '315,550', '261']],
+    ['recall-search-before-and-after', ['40%', '70%', '20 held-back']],
+  ];
+  for (const [slug, words] of said) for (const w of words) expect(study(slug)).toContain(w);
+  // The weekly bars are the merge gate study's own table.
+  const gate = study('agent-merge-gate');
+  for (const [, n] of WEEKS) expect(gate).toContain(`"${n}"`);
 });
 
-test('the landing page offers the work, then the services Pedro maintains', () => {
+test('the landing page shows the lab, then the roles', () => {
   const html = home();
   const nums = [...html.matchAll(/<span class="toon-kicker-num">(\d+)<\/span><span class="toon-kicker-label">([^<]*)</g)].map((m) => [m[1], m[2]]);
-  expect(nums).toEqual([['01', 'The work'], ['02', 'The upkeep']]);
-  expect(html.indexOf('<section id="work"')).toBeLessThan(html.indexOf('<section id="services"'));
+  expect(nums).toEqual([['01', 'The lab'], ['02', 'Hiring?']]);
+  expect(html.indexOf('<section id="system"')).toBeLessThan(html.indexOf('<section id="roles"'));
   expect(html).toContain('href="/about.html">About me, and how I work</a>');
 });
 
 test('the services list is technology only, with public-safe names', () => {
-  const html = home();
+  const html = about();
   const list = html.slice(html.indexOf('data-home="services"'), html.indexOf('</section>', html.indexOf('data-home="services"')));
   expect(list.match(/class="toon-row" role="listitem"/g)).toHaveLength(SERVICES.length);
   const text = SERVICES.map((r) => `${r.lead} ${r.title} ${r.sub}`).join('\n');
@@ -119,7 +108,7 @@ test('the services list is technology only, with public-safe names', () => {
 test('the about page leads with who Pedro is, then the method and the review', () => {
   const html = about();
   const nums = [...html.matchAll(/<span class="toon-kicker-num">(\d+)<\/span><span class="toon-kicker-label">([^<]*)</g)].map((m) => [m[1], m[2]]);
-  expect(nums).toEqual([['01', 'About'], ['02', 'The method'], ['03', 'The review']]);
+  expect(nums).toEqual([['01', 'About'], ['02', 'The method'], ['03', 'The upkeep'], ['04', 'The review']]);
   for (const id of ['how', 'review']) expect(html).toContain(`<section id="${id}"`);
   expect(html.indexOf('id="about-h"')).toBeLessThan(html.indexOf('id="how"'));
   expect(html.indexOf('id="how"')).toBeLessThan(html.indexOf('id="review"'));
@@ -135,14 +124,13 @@ test('the about page leads with who Pedro is, then the method and the review', (
 });
 
 test('the home page keeps one primary button in the hero and a text link for the repos', () => {
-  const hero = home().slice(0, home().indexOf('toon-strip'));
+  const hero = home().slice(0, home().indexOf('id="system"'));
   expect(hero.match(/class="toon-btn /g)?.length).toBe(1);
   expect(hero).toContain(`<a class="toon-link inline-flex min-h-[44px] items-center" href="${site.org}">Browse the repos</a>`);
 });
 
-test('the proof strip fails the build when a study it reads is missing', () => {
+test('the home page fails the build when a study it links is missing', () => {
   expect(() => bySlug('no-such-study')).toThrow('no-such-study');
-  expect(bySlug('fleet-patching').slug).toBe('fleet-patching');
 });
 
 test('studies are newest first, with unique slugs and real dates', () => {
@@ -296,8 +284,6 @@ test('a stat figure shrinks as its value gets longer, so it fits its card', () =
   expect(short).toBeDefined();
   expect(long).toBeDefined();
   expect(long.size).toBeLessThan(short.size);
-  // The lead story and the three compact cards each carry one sized figure.
-  expect(sizes(home()).length).toBe(4);
 });
 
 test('sitemap dates a page by its own date and leaves the moved kit page out', () => {
@@ -500,19 +486,8 @@ test('the stack on the about page is a kit list of six labelled rows, not a bull
   expect(html.match(/>Lambda<\/text>/g)).toHaveLength(2);
 });
 
-test('the home row is a deck of the three newest studies that are not featured, and it has no sideways scroller', () => {
-  const html = home();
-  const at = html.indexOf('class="toon-deck"');
-  expect(at).toBeGreaterThan(-1);
-  const deckHtml = html.slice(at, html.indexOf('All ' + studies.length + ' case studies<span', at));
-  const rest = studies.filter((s) => s !== featured).slice(0, 3);
-  expect(deckHtml.match(/data-home="card"/g)).toHaveLength(3);
-  expect(deckHtml.match(/class="toon-deck-card" role="group" aria-roledescription="slide" aria-label="\d of 3"/g)).toHaveLength(3);
-  const hrefs = [...deckHtml.matchAll(/<a class="toon-link inline-flex min-h-\[44px\] items-center self-start" href="(\/work\/[^"]+)"/g)].map((m) => m[1]);
-  expect(hrefs).toEqual(rest.map((s) => `/work/${s.slug}.html`));
-  expect(deckHtml).not.toMatch(/overflow-x-auto|snap-x|snap-mandatory|snap-start|w-\[78%\]/);
-  expect(html).not.toMatch(/overflow-x-auto/);
-  expect(html).toContain('data-toon-deck="phone"');
+test('the home page has no sideways scroller', () => {
+  expect(home()).not.toMatch(/overflow-x-auto|snap-x|snap-mandatory/);
 });
 
 test('section ids come from the heading, stay unique, and avoid ids the page already uses', () => {

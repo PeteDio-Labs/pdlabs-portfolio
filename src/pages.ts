@@ -1,11 +1,12 @@
 import { esc, md } from './html.ts';
-import { HEX, PAIR, BADGE, burst, speedLines, letters, fitSize, figure, shot, stat, badge, chip, row, list, skipLink, bars, kicker, strip, steps, sfx, deck, pager, portrait } from 'toonish-ui/markup';
+import { HEX, PAIR, BADGE, burst, speedLines, letters, fitSize, figure, shot, stat, badge, chip, row, list, skipLink, bars, kicker,  steps, sfx,  pager, portrait } from 'toonish-ui/markup';
 import { SERVICE_ICONS } from './illustrations/service-icons.ts';
+import { overview, toolSquares, gateway, weekly, certificate, machines, targets, warehouse, searchScore } from './illustrations/system.ts';
 import { thumb } from './illustrations/thumbs.ts';
 import { hybridDiagram, hybridDiagramTall } from './illustrations/hybrid.ts';
 import { legalPages, legalUpdated } from './legal.ts';
 import { ROLES, type Role } from './roles.ts';
-import { site, studies, featured, fit, type Accent, type CaseStudy, type DataTable } from './content.ts';
+import { site, studies, fit, type Accent, type CaseStudy, type DataTable } from './content.ts';
 
 /** A section heading in the display type. */
 const lettered = (id: string, text: string, accent: Accent, cls: string) =>
@@ -76,7 +77,7 @@ export const bySlug = (slug: string): CaseStudy => {
 /** The merge count has no field of its own: it is one sentence in the merge-gate summary, and a test checks that it still says 1,200. */
 const MERGED_PRS = '1,200+';
 
-/** Services I run and maintain, for the landing page. Technology only, with public-safe names: no hostnames, addresses, accounts or internal URLs. */
+/** Services I run and maintain, for the About page. Technology only, with public-safe names: no hostnames, addresses, accounts or internal URLs. */
 export const SERVICES = [
   { lead: 'Identity', title: 'Authentik single sign-on', sub: 'one login in front of the lab’s web tools', icon: SERVICE_ICONS.identity, aside: 'no per-app passwords' },
   { lead: 'Secrets', title: 'HashiCorp Vault', sub: 'short-lived credentials that CI and agents request at run time', icon: SERVICE_ICONS.secrets, aside: 'no stored CI secrets' },
@@ -94,105 +95,98 @@ export const SERVICES = [
 /** The closing question, rendered twice because the tail points up on a phone and left beside the headshot from `md`. */
 const hiring = 'Hiring for AI automation or agent work?';
 
-/** A compact case-study card for the row under the lead story: tag, date, title, figure and link. No summary. */
-const compactCard = (s: CaseStudy, i: number) => `
-        <article class="toon-card toon-pop flex flex-col" data-home="card" style="--toon-shadow:${HEX[s.accent]}; animation-delay:${120 * (i + 1)}ms">
-          <p class="m-0 flex flex-wrap items-center gap-s2"><span class="toon-badge ${BADGE[s.accent]}">${esc(s.tag)}</span><time class="text-footnote" datetime="${s.date}">${month(s.date)}</time></p>
-          <h3 class="mb-s3 mt-s3 text-title3 font-bold leading-snug">${esc(s.title)}</h3>
-          <p class="mb-s4 mt-auto">${figure(s.stat.value, s.accent, 40, 200)}</p>
-          <a class="toon-link inline-flex min-h-[44px] items-center self-start" href="/work/${s.slug}.html">Read the case study<span class="sr-only">: ${esc(s.title)}</span></a>
-        </article>`;
+/** One part of the lab on the home page: what it is, the figure that matters, a picture, and the study behind it. */
+export interface Part {
+  icon: keyof typeof SERVICE_ICONS;
+  layer: string;
+  name: string;
+  value: string;
+  label: string;
+  study: string;
+  /** Spans both columns from `lg`, with the picture beside the words. */
+  wide?: boolean;
+  visual: () => string;
+}
+
+const screen = (file: string, w: number, h: number, alt: string, caption: string, cls = '') =>
+  `<figure class="m-0 ${cls}"><img class="system-screen" src="/home/${file}" width="${w}" height="${h}" alt="${esc(alt)}"><figcaption class="system-note">${esc(caption)}</figcaption></figure>`;
+
+export const PARTS: Part[] = [
+  { icon: 'work', layer: 'You ask', name: 'A dashboard on my phone', value: '1 screen', label: 'that shows what is waiting on me', study: 'phone-dashboard-answer-first', wide: true,
+    visual: () => screen('dashboard.webp', 720, 1043, 'The lab dashboard on a phone, filled with demo data: three items wait on you, and the first is to approve a run for a failover drill', 'Real screen, demo data', 'mx-auto max-w-[360px]') },
+  { icon: 'agents', layer: 'Agents work', name: 'Agents ask before they act', value: '8 of 39', label: 'lab tools can change anything, and every call is logged', study: 'lab-mcp-audited-tools', wide: true,
+    visual: () => toolSquares() + screen('agent.webp', 640, 318, 'A chat where an agent asks to confirm a subtitle search, and waits. Names are blurred.', 'A second agent, for media, asking first. Names blurred.', 'mt-s4') },
+  { icon: 'ai', layer: 'Agents work', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', study: 'thalamus-model-gateway', visual: gateway },
+  { icon: 'delivery', layer: 'Nothing slips through', name: 'Review and merge gate', value: MERGED_PRS, label: 'pull requests merged through it. The orange week was still running.', study: 'agent-merge-gate', visual: weekly },
+  { icon: 'secrets', layer: 'Nothing slips through', name: 'No standing deploy keys', value: '30 min', label: 'is the life of a deploy certificate', study: 'lab-runner-keyless-and-short-lived', visual: certificate },
+  { icon: 'iac', layer: 'It runs on', name: 'Three servers, built from code', value: '4 hours', label: 'to bring the main platform back after a fire', study: 'rack-loss-recovery', visual: machines },
+  { icon: 'monitoring', layer: 'It is watched', name: 'Metrics, logs and alerts', value: '46 of 47', label: 'targets up, with 41 alert rules, read Dec 22', study: 'observability-stack', visual: targets },
+  { icon: 'data', layer: 'It is measured', name: 'A data warehouse', value: '101,417', label: 'log rows from 19 hosts, read Dec 23', study: 'log-warehouse-kafka-clickhouse', visual: warehouse },
+  { icon: 'tools', layer: 'It is measured', name: 'Search, scored before changing it', value: '40 → 70%', label: 'right answer in the top 5, on 20 held-back questions', study: 'recall-search-before-and-after', wide: true, visual: searchScore },
+];
+
+/** The comic word on a part's card. */
+const PART_SFX: Record<string, [string, 'red' | 'blue' | 'yellow']> = { 'Review and merge gate': ['MERGE!', 'red'], 'Three servers, built from code': ['SHIP!', 'blue'], 'Metrics, logs and alerts': ['FIXED!', 'yellow'] };
+
+const partCard = (p: Part, i: number) => {
+  const study = bySlug(p.study);
+  const accent = (['blue', 'red', 'yellow', 'violet'] as const)[i % 4]!;
+  const fx = PART_SFX[p.name];
+  return `
+      <div class="toon-scroll-rise min-w-0 ${p.wide ? 'lg:col-span-2' : ''}" data-toon-scroll="seen">
+      <article class="toon-card relative flex h-full flex-col gap-s4 md:p-s8 ${p.wide ? 'lg:grid lg:grid-cols-2 lg:items-center lg:gap-s8' : ''}" data-home="part" style="--toon-shadow:${HEX[accent]}">
+        ${fx ? sfx(fx[0], fx[1], { size: 'sm', cls: 'absolute -top-s4 right-s4 z-10' }) : ''}
+        <div class="min-w-0">
+          <p class="m-0 font-mono text-footnote font-bold">${esc(p.layer)}</p>
+          <div class="mt-s2 flex items-center gap-s3"><span class="system-icon">${SERVICE_ICONS[p.icon]}</span><h3 class="m-0 text-title2 font-bold leading-snug">${esc(p.name)}</h3></div>
+          <p class="system-value">${esc(p.value)}</p>
+          <p class="m-0 text-title3">${esc(p.label)}</p>
+          <a class="toon-link mt-s3 inline-flex min-h-[44px] items-center" href="/work/${study.slug}.html">Read how<span class="sr-only">: ${esc(study.title)}</span></a>
+        </div>
+        <div class="mt-auto min-w-0 lg:mt-0">${p.visual()}</div>
+      </article>
+      </div>`;
+};
 
 export function landingPage(): Page {
-  const gate = bySlug('agent-merge-gate');
-  const rack = bySlug('rack-loss-recovery');
-  const patching = bySlug('fleet-patching');
-  const proof = strip(
-    [
-      { value: MERGED_PRS, label: 'pull requests merged through the gate', href: `/work/${gate.slug}.html` },
-      { value: rack.stat.value, label: 'platform rebuilt from code after a rack loss', href: `/work/${rack.slug}.html` },
-      { value: patching.stat.value, label: 'packages patched across 21 guests in one run', href: `/work/${patching.slug}.html` },
-      { value: String(studies.length), label: 'case studies, all with numbers', href: '/work.html' },
-    ],
-    { label: 'Proof, each figure linked to its case study' },
-  );
-  const recent = studies.filter((s) => s !== featured).slice(0, 3);
   const body = `
-    <div class="toon-scroll-film" data-toon-scroll="film"><div class="toon-scroll-stage">
-    <section class="pt-s4 sm:pt-s6" aria-label="Introduction">
+    <section class="pt-s4 sm:pt-s8" aria-label="Introduction">
       <h1 class="sr-only">${esc(site.name)}. ${esc(site.role)}</h1>
-      <div class="toon-scroll-shrink relative z-0 grid gap-s2 text-[20vw] leading-[.9] sm:text-[min(13vw,10rem)]" aria-hidden="true">
-        <div class="flex flex-col gap-s2 sm:flex-row sm:gap-x-[.28em]"><div>${letters('I build', 'blue', { live: true })}</div><div>${letters('systems', 'yellow', { live: true })}</div></div>
-        <div class="relative w-fit">${burst('red', 'toon-burst-hero')}${letters('with AI!', 'yellow', { live: true, cls: 'relative' })}</div>
-      </div>
-      <div class="mt-s6 grid items-start gap-s8 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div class="grid items-center gap-s8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-16">
         <div class="min-w-0">
-          <p class="m-0 flex flex-wrap items-center gap-x-s3 gap-y-s2"><span class="toon-caption text-title3">${esc(site.name)}</span><span class="text-subhead text-toon-paper/80">${esc(site.tagline)}</span></p>
-          <p class="mt-s4 max-w-[38ch] text-title3">${esc(site.intro)}</p>
+          <p class="m-0"><span class="toon-caption text-title3">${esc(site.name)}</span></p>
+          <div class="relative z-0 mt-s4 grid gap-s2 text-[19vw] leading-[.92] sm:text-[min(12vw,7.5rem)]" aria-hidden="true">
+            <div>${letters('This is', 'blue', { live: true })}</div>
+            <div>${letters('what I', 'yellow', { live: true })}</div>
+            <div class="relative w-fit">${burst('red', 'toon-burst-hero')}${letters('built.', 'yellow', { live: true, cls: 'relative' })}</div>
+          </div>
+          <p class="relative z-10 mt-12 max-w-[40ch] text-title3 md:mt-16">${esc(site.intro)}</p>
           <div class="mt-s6 flex flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6">
-            <a class="toon-btn w-full text-center sm:w-auto" href="#work">See the work</a>
+            <a class="toon-btn w-full text-center sm:w-auto" href="#system">Show me</a>
             <a class="toon-link inline-flex min-h-[44px] items-center" href="${site.org}">Browse the repos</a>
           </div>
         </div>
-        <div class="toon-scroll-lift relative z-10 md:-mt-24 lg:-mt-36" data-toon-scroll="seen">
-          ${sfx('MERGE!', 'red', { size: 'sm', cls: 'absolute -bottom-s6 right-s4 z-10 md:text-[3.25rem]' })}
-          <figure class="toon-frame toon-tilt-r m-0 bg-toon-ground">
-            <span class="toon-caption absolute right-s3 top-s3">The lab</span>
-            <svg viewBox="0 0 320 236" role="img" aria-label="A terminal: terraform plan reports no changes, and the merge lands after CI and review">
-              <rect width="320" height="236" fill="#0c1240"/>
-              <rect width="320" height="34" fill="#a995f0"/>
-              <circle cx="22" cy="17" r="7" fill="${HEX.red}"/><circle cx="44" cy="17" r="7" fill="${HEX.yellow}"/><circle cx="66" cy="17" r="7" fill="#5f8dff"/>
-              <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="15">
-                <text x="18" y="70" fill="#5f8dff" class="toon-scroll-step" style="--toon-i:0">$ terraform plan</text>
-                <text x="18" y="96" fill="#eceff3" class="toon-scroll-step" style="--toon-i:1">No changes. Your infrastructure</text>
-                <text x="18" y="116" fill="#eceff3" class="toon-scroll-step" style="--toon-i:2">matches the configuration.</text>
-                <text x="18" y="152" fill="${HEX.yellow}" class="toon-scroll-step" style="--toon-i:3">$ gh pr merge --squash</text>
-                <text x="18" y="178" fill="#eceff3" class="toon-scroll-step" style="--toon-i:4">Merged after CI and review.</text>
-                <text x="18" y="212" fill="${HEX.red}" class="toon-blink">$ _</text>
-              </g>
-            </svg>
-          </figure>
-        </div>
+        <figure class="toon-tilt-r relative m-0 w-[240px] max-w-full justify-self-center pb-s3 md:w-full md:max-w-[340px]">
+          ${portrait({ src: '/pedro-cutout.webp', alt: 'Pedro Delgadillo, in a black blazer and black t-shirt, on a light grey studio backdrop', width: 640, height: 768, backdrop: 'paper', accent: 'red' })}
+          <figcaption class="toon-caption absolute -bottom-s1 left-s3">I build it and run it</figcaption>
+        </figure>
       </div>
     </section>
-    </div></div>
 
-    <div class="toon-scroll-rise mt-s8" data-toon-scroll="seen">${proof}</div>
+    <section id="system" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="system-h">
+      ${kicker('01', 'The lab')}
+      ${lettered('system-h', 'All of it', 'yellow', 'mb-s4 mt-s4 max-w-md')}
+      <p class="mb-s8 mt-0 max-w-[52ch] text-title3">A home platform run like a small company’s. Each part links to the write-up behind it.</p>
+      <div class="toon-card mx-auto mb-s8 max-w-[760px] md:p-s8" style="--toon-shadow:${HEX.yellow}">${overview()}</div>
+      <div class="grid gap-s8 lg:grid-cols-2">${PARTS.map(partCard).join('')}</div>
+    </section>
 
     <section id="roles" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="roles-h">
-      ${kicker('R', 'Hiring?')}
+      ${kicker('02', 'Hiring?')}
       <h2 id="roles-h" class="mb-s3 mt-s4 text-display2">Pick the role you hire for</h2>
       <p class="mb-s6 mt-0 max-w-[52ch] text-title3">Each role has its own page with the case studies that fit it.</p>
       <div class="grid gap-s8 md:grid-cols-3 md:gap-s6">${ROLES.map((r) => `<div class="min-w-0">${roleCover(r, 'h3', roleHref(r))}</div>`).join('')}</div>
-    </section>
-
-
-    <section id="work" class="relative mt-16 scroll-mt-8 md:mt-24" aria-labelledby="work-h">
-      ${sfx('SHIP!', 'blue', { size: 'lg', ghost: true, cls: 'absolute -top-[3.5rem] right-s2 text-[3.25rem] md:-top-[5.75rem] md:right-s6 md:text-[5rem]' })}
-      ${kicker('01', 'The work', { link: { href: '/work.html', text: `All ${studies.length} case studies`, cls: 'hidden min-h-[44px] items-center sm:inline-flex' } })}
-      ${lettered('work-h', 'Case studies', 'yellow', 'mb-s6 mt-s4 max-w-md')}
-      <div class="toon-scroll-rise" data-toon-scroll="seen">
-      <article class="toon-card toon-pop relative grid items-center gap-s6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-s8 md:p-s8" data-home="lead" style="--toon-shadow:${HEX[featured.accent]}">
-        <span class="toon-corner" style="background:${HEX[featured.accent]}">Featured</span>
-        <div class="min-w-0">${thumb(featured.tag, featured.accent)}</div>
-        <div class="min-w-0">
-          <p class="m-0 flex flex-wrap items-center gap-s2"><span class="toon-badge ${BADGE[featured.accent]}">${esc(featured.tag)}</span><time class="text-footnote" datetime="${featured.date}">${month(featured.date)}</time></p>
-          <h3 class="mb-s3 mt-s3 text-title1 font-bold leading-snug">${esc(featured.title)}</h3>
-          <p class="my-0">${md(featured.summary)}</p>
-          <p class="mb-s4 mt-s4">${figure(featured.stat.value, featured.accent, 52, 280)}<span class="mt-s1 block text-footnote">${esc(featured.stat.label)}</span></p>
-          <a class="toon-link inline-flex min-h-[44px] items-center" href="/work/${featured.slug}.html">Read the case study<span class="sr-only">: ${esc(featured.title)}</span></a>
-        </div>
-      </article>
-      </div>
-      <div class="toon-scroll-rise mt-s6 md:mt-s8" data-toon-scroll="seen">${deck(recent.map(compactCard), { label: 'More recent case studies', cols: 3 })}</div>
-      <p class="mt-s6 flex flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6"><a class="toon-btn toon-btn-yellow w-full text-center sm:w-auto" href="/work.html">All ${studies.length} case studies<span class="sr-only">, sortable by date and topic</span></a><a class="toon-link inline-flex min-h-[44px] items-center" href="/about.html">About me, and how I work</a></p>
-    </section>
-
-    <section id="services" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="services-h">
-      <div class="flex items-center justify-between gap-s4">${kicker('02', 'The upkeep')}${sfx('FIXED!', 'yellow', { size: 'sm', cls: 'md:text-[2.5rem]' })}</div>
-      ${lettered('services-h', 'Services I maintain', 'blue', 'mb-s6 mt-s4 max-w-md')}
-      <p class="mb-s6 mt-0 max-w-[52ch] text-title3">The platform under the case studies. I run each one, and each one is declared in code.</p>
-      <div class="toon-scroll-rise" data-toon-scroll="seen">${list(SERVICES.map((r) => row(r)), { label: 'Services I maintain', cls: 'toon-list-stack' }).replace('<div class="toon-list', '<div data-home="services" class="toon-list')}</div>
+      <p class="mt-s8 flex flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6"><a class="toon-btn toon-btn-yellow w-full text-center sm:w-auto" href="/work.html">All ${studies.length} case studies<span class="sr-only">, sortable by date and topic</span></a><a class="toon-link inline-flex min-h-[44px] items-center" href="${site.linkedin}">Message me on LinkedIn</a><a class="toon-link inline-flex min-h-[44px] items-center" href="/about.html">About me, and how I work</a></p>
     </section>`;
   return { path: '/', title: 'Home', current: 'Home', kind: 'html', description: `${site.name}. ${site.role} ${site.intro}`, body, jsonLd: personJsonLd() };
 }
@@ -255,8 +249,15 @@ export function aboutPage(): Page {
       </div>
     </section>
 
+    <section id="services" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="services-h">
+      ${kicker('03', 'The upkeep')}
+      ${lettered('services-h', 'Services I maintain', 'blue', 'mb-s6 mt-s4 max-w-md')}
+      <p class="mb-s6 mt-0 max-w-[52ch] text-title3">The platform under the case studies. I run each one, and each one is declared in code.</p>
+      <div class="toon-scroll-rise" data-toon-scroll="seen">${list(SERVICES.map((r) => row(r)), { label: 'Services I maintain', cls: 'toon-list-stack' }).replace('<div class="toon-list', '<div data-home="services" class="toon-list')}</div>
+    </section>
+
     <section id="review" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="review-h">
-      ${kicker('03', 'The review')}
+      ${kicker('04', 'The review')}
       ${lettered('review-h', "I work for this guy. Here's my review.", 'red', 'mt-s4 max-w-md')}
       <figure class="toon-panel toon-tilt-l relative m-0 mt-s6 max-w-[34rem]" style="--toon-shadow:${HEX.yellow}">
         <p class="m-0 font-comic text-[2.5rem] leading-[1.05] tracking-wide md:text-[3.25rem]"><span aria-hidden="true">“</span>He decides in three words. I write three hundred to earn them.<span aria-hidden="true">”</span></p>

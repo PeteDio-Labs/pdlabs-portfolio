@@ -13,3 +13,11 @@
    animation off for a visitor who asked for less motion, and for the motion switch, so this needs no query of its own. */
 @keyframes route-in { from { opacity: 0; transform: translateY(8px); } }
 .route-in { animation: route-in .18s ease-out; }
+
+/* The home page's parts: a large figure, a crisp screenshot, and drawings that scale with their card. */
+.system-value { margin: .75rem 0 0; font-size: clamp(2.75rem, 11vw, 3.75rem); font-weight: 700; line-height: 1.05; letter-spacing: -.01em; }
+.system-icon { flex: none; width: 48px; height: 48px; }
+.system-icon svg { display: block; width: 100%; height: 100%; }
+.system-draw { display: block; width: 100%; height: auto; margin: .5rem 0 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; fill: var(--color-toon-ink); }
+.system-screen { display: block; width: 100%; height: auto; border: 3px solid var(--color-toon-ink); border-radius: 12px; }
+.system-note { margin-top: .5rem; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .8125rem; }
