@@ -1,7 +1,6 @@
 // Builds the static site into dist/: renders every page, then compiles Tailwind over the
 // page sources. Exits non-zero when any step fails or a page is missing from the output.
 import { mkdir, rm } from 'node:fs/promises';
-import { adventurePage } from './src/adventure.ts';
 import { aboutPage, kitMoved, landingPage, rolePage, rolesPage, legalPage, notFoundPage, studyPage, workPage, analytics } from './src/pages.ts';
 import { document as render } from './src/document.tsx';
 import { ROLES } from './src/roles.ts';
@@ -20,7 +19,6 @@ await mkdir(`${out}/roles`, { recursive: true });
 const pages: Record<string, string> = {
   'index.html': render(landingPage()),
   'about.html': render(aboutPage()),
-  'adventure.html': render(adventurePage()),
   'work.html': render(workPage()),
   'roles.html': render(rolesPage()),
   ...Object.fromEntries(ROLES.map((r) => [`roles/${r.slug}.html`, render(rolePage(r))])),
@@ -66,11 +64,6 @@ export const featured = d.featured, latest = d.latest, tags = d.tags;`,
 });
 if (!app.success) { for (const m of app.logs) console.error(m); throw new Error('Bun.build failed for the client bundle'); }
 console.log(`built app.js (${(await Bun.file(`${out}/app.js`).text()).length} bytes)`);
-
-// The brain tour on /adventure is its own bundle, so only that page asks for three.js.
-const adv = await Bun.build({ entrypoints: ['src/adventure-client.ts'], outdir: out, naming: { entry: 'adventure.js', chunk: 'adventure-[name]-[hash].js' }, target: 'browser', format: 'esm', splitting: true, minify: true });
-if (!adv.success) { for (const m of adv.logs) console.error(m); throw new Error('Bun.build failed for adventure.js'); }
-console.log(`built adventure.js (${(await Bun.file(`${out}/adventure.js`).text()).length} bytes) and ${adv.outputs.length - 1} chunk(s) for the brain tour`);
 
 // The same data as one file, for anything that wants the list without scraping HTML. Bodies stay out.
 await Bun.write(
@@ -130,17 +123,9 @@ if (!css.includes('.toon-btn')) throw new Error('toonish.css has no components: 
 
 console.log(`built ${Object.keys(pages).length} pages and toonish.css (${css.length} bytes) into ${out}/`);
 
-// Size guard: a large image or font should fail the build, not ship. The site stays under one budget. The 3D scene (the engine
-// files and everything under adventure/) has its own, because it loads only on /adventure.
+// Size guard: a large image or font should fail the build, not ship. dist/ stays under the budget.
 const MAX_DIST_BYTES = 2_600_000;
-const MAX_SCENE_BYTES = 4_200_000;
 let total = 0;
-let scene = 0;
-for (const f of new Bun.Glob('**/*').scanSync({ cwd: out, dot: true })) {
-  const n = Bun.file(`${out}/${f}`).size;
-  if (f.startsWith('adventure/') || /^adventure[^/]*\.js$/.test(f)) scene += n;
-  else total += n;
-}
+for (const f of new Bun.Glob('**/*').scanSync({ cwd: out, dot: true })) total += Bun.file(`${out}/${f}`).size;
 if (total > MAX_DIST_BYTES) throw new Error(`dist/ is ${total} bytes, over the ${MAX_DIST_BYTES} byte budget`);
-if (scene > MAX_SCENE_BYTES) throw new Error(`the 3D scene is ${scene} bytes, over the ${MAX_SCENE_BYTES} byte budget`);
-console.log(`dist/ is ${total} bytes (budget ${MAX_DIST_BYTES}), and the 3D scene is ${scene} bytes (budget ${MAX_SCENE_BYTES})`);
+console.log(`dist/ is ${total} bytes (budget ${MAX_DIST_BYTES})`);
