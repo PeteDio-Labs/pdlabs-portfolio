@@ -41,6 +41,8 @@ jobs:
 
       # Each action is pinned to a full commit SHA. Dependabot proposes the bumps.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0 # studies-table.ts dates a study that has no row by its last commit
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.4

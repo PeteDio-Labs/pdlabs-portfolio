@@ -10,15 +10,19 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 export interface Row { slug: string; hash: string; modified: string }
 
-/** Pure: what to write and delete so the table matches `local`. A row keeps its `modified` when the hash is unchanged. */
-export function plan(local: Record<string, string>, remote: Row[], now: string) {
+/**
+ * Pure: what to write and delete so the table matches `local`. A row keeps its `modified` when the hash is unchanged.
+ * A study with no row yet takes `firstSeen(slug)`, its last commit date, so a first seed or a rebuilt table does not
+ * stamp every study with the deploy date. A changed study takes `now`.
+ */
+export function plan(local: Record<string, string>, remote: Row[], now: string, firstSeen: (slug: string) => string = () => now) {
   const byslug = new Map(remote.map((r) => [r.slug, r]));
   const put: Row[] = [];
   const keep: Row[] = [];
   for (const [slug, hash] of Object.entries(local).sort()) {
     const r = byslug.get(slug);
     if (r && r.hash === hash) keep.push(r);
-    else put.push({ slug, hash, modified: now });
+    else put.push({ slug, hash, modified: r ? now : firstSeen(slug) });
   }
   const del = remote.filter((r) => !(r.slug in local)).map((r) => r.slug).sort();
   return { put, keep, del };
@@ -30,6 +34,19 @@ function aws(args: string[]): string {
   const p = Bun.spawnSync(['aws', ...args, '--region', 'us-east-2', '--output', 'json'], { stdout: 'pipe', stderr: 'pipe' });
   if (p.exitCode !== 0) throw new Error(`aws ${args.slice(0, 2).join(' ')} failed: ${p.stderr.toString().trim()}`);
   return p.stdout.toString();
+}
+
+function git(args: string[]): string {
+  const p = Bun.spawnSync(['git', '-C', `${import.meta.dir}/..`, ...args], { stdout: 'pipe', stderr: 'pipe' });
+  if (p.exitCode !== 0) throw new Error(`git ${args[0]} failed: ${p.stderr.toString().trim()}`);
+  return p.stdout.toString().trim();
+}
+
+/** The last commit date of a study file. A shallow clone would report the deployed commit for every file, so it stops. */
+function committed(slug: string): string {
+  if (git(['rev-parse', '--is-shallow-repository']) !== 'false') throw new Error('the clone is shallow, so git cannot date a study; check out with fetch-depth: 0');
+  const when = git(['log', '-1', '--format=%cI', '--', `content/studies/${slug}.json`]);
+  return when ? new Date(when).toISOString() : new Date().toISOString();
 }
 
 function scan(table: string): Row[] {
@@ -50,7 +67,7 @@ if (import.meta.main) {
     bodies[f.slice(0, -5)] = text;
   }
   const remote = scan(table);
-  const { put, keep, del } = plan(local, remote, new Date().toISOString());
+  const { put, keep, del } = plan(local, remote, new Date().toISOString(), committed);
   if (!readOnly) {
     for (const r of put) aws(['dynamodb', 'put-item', '--table-name', table, '--item', JSON.stringify({ slug: { S: r.slug }, hash: { S: r.hash }, modified: { S: r.modified }, body: { S: bodies[r.slug]! } })]);
     for (const slug of del) aws(['dynamodb', 'delete-item', '--table-name', table, '--key', JSON.stringify({ slug: { S: slug } })]);
