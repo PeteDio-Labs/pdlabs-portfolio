@@ -34,3 +34,5 @@ jobs:
         run: bun run test:a11y
       - name: Row alignment check (service rows share their edges at 1280 and 390 px)
         run: bun run test:rows
+      - name: Brain tour layout check (Back and Next stay put on every step)
+        run: bun run test:tour
