@@ -1,0 +1,112 @@
+{
+  "slug": "recall-search-before-and-after",
+  "date": "2026-12-23",
+  "title": "Measuring a lab search before changing it",
+  "tag": "Retrieval",
+  "accent": "violet",
+  "summary": "My lab search answers questions from my notes, tracker and repositories. I measured it on 70 labeled questions, changed the ranking, added an optional reranker and measured again. On 20 held-back reworded questions, the right answer reached the top 5 in 40% of cases before and 70% with the reranker.",
+  "stat": {
+    "value": "70%",
+    "label": "of 20 held-back reworded questions had the right answer in the top 5 with the reranker on, up from 40% without it at the start. Scored by deploy runs on 2026-12-22 and 2026-12-23 UTC."
+  },
+  "tracks": [
+    "A"
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "Recall is the search service my lab agents and I use. It indexes the knowledge vault, the work tracker, a daily lab digest, Claude's journal and repository docs, in about 3,000 chunks.",
+        "An earlier question set mostly shared words with its answers, so plain keyword search could score well and hide a weak embedding. I could not tell whether search by meaning worked."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "Each chunk is embedded by a small local model. The default mode, hybrid, fuses the ranking by meaning with a keyword ranking (BM25).",
+        "I added questions worded unlike their answers, so keyword search rarely finds them. The set grew to 70 questions, with 40 reworded ones split into 20 for tuning and 20 held back.",
+        "The evaluation runs inside the deploy, against the live index, and prints recall for each mode and each kind of question. A change and its score arrive in the same log.",
+        "I directed the work, and Claude wrote the code and the test questions from notes it had read. They are not real user searches."
+      ]
+    },
+    {
+      "heading": "Result",
+      "paragraphs": [
+        "Two ranking changes came from experiments on the 50 questions that were not held back: a different query instruction for the embedding model, and meaning counted twice for a plain question.",
+        "A third step, a reranker, has a local chat model read up to 12 candidates and move the ones that answer to the front. A caller of the search API asks for it. Since 2026-12-23 the lab agents' search tool asks by default, and a setting turns that off. A live call waits at most 6 seconds for the model, runs one rerank at a time, and otherwise returns the plain order with a reason."
+      ],
+      "table": {
+        "caption": "Share of questions with the right answer in the top 5, hybrid mode",
+        "columns": [
+          "Questions",
+          "Start",
+          "Ranking changes",
+          "With reranker"
+        ],
+        "rows": [
+          [
+            "Held-back reworded (20)",
+            "40%",
+            "55%",
+            "70%"
+          ],
+          [
+            "Tuning reworded (20)",
+            "40%",
+            "35%",
+            "60%"
+          ],
+          [
+            "All 70",
+            "61%",
+            "66%",
+            "77%"
+          ]
+        ]
+      }
+    },
+    {
+      "heading": "How to read these numbers",
+      "paragraphs": [
+        "The set is small. One question out of 20 is 5 points.",
+        "The index changed during the work. The start column was read against 3,011 chunks, and the last two columns against 3,070 chunks, in one run.",
+        "Right after the ranking changes, against 3,012 chunks, the held-back score was 60%. Later runs up to 3,030 chunks also read 60%. The two runs after a model server upgrade, against 3,070 and 3,080 chunks, read 55%. I did not establish why.",
+        "The held-back questions were kept out of tuning, but deploys print their score, so I have seen it several times. All 70 includes the tuning questions.",
+        "Three live reranked searches took 0.9 to 1.3 seconds each. The evaluation lets the model take up to 60 seconds and a live call only 6, so a busy model host can give a live search the unreranked order."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "The ranking changes made the tuning questions worse in hybrid mode, from 40% to 35%, while the held-back ones rose.",
+        "Exact names got worse: 86% to 71% on 7 questions, which is one question. A follow-up change did not win it back.",
+        "Two deploys that scored the reranker ran the 8 GB model host out of memory, and the system killed a model server. The evaluation then scored the reranker only when asked, and the host got a cap on its prompt cache before the final run.",
+        "The similarity score separates right from wrong top hits poorly. The mean top score was 0.645 when the top hit was right and 0.58 when it was wrong."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Build the question set so that the cheap method fails it, then hold half back. Without that, keyword overlap would have passed for understanding.",
+        "Report the corpus size with each score. A search number without its index is not comparable."
+      ]
+    }
+  ],
+  "skills": [
+    "Retrieval evaluation",
+    "Embeddings and BM25 hybrid ranking",
+    "LLM reranking",
+    "Bun and TypeScript service",
+    "Deploy-time quality checks"
+  ],
+  "sources": [
+    "petedio-search deploy run 51134209648 (commit 4b42800), eval block read from the job log: 70 questions, 3,011 chunks",
+    "petedio-search deploy run 51138271916 (commit 4039a66): 70 questions, 3,012 chunks",
+    "petedio-search deploy run 51249640174 (commit e77e433, 2026-12-23T04:44Z) with reranker scoring: 70 questions, 3,070 chunks, 0 failed rerank calls",
+    "petedio-search#25, #27, #28, #29, #30 and #33 (merged 2026-12-22), and README.md on main",
+    "petedio-iac#1073 (model host prompt cache cap)",
+    "the tracker item PET-1023 comment: three live reranked searches, read 2026-12-23",
+    "petedio-search deploy run 51253228561 (commit 57316ad, 2026-12-23T05:07Z): 70 questions, 3,080 chunks, without reranker scoring",
+    "petedio-search#35 and reflex#305 (merged 2026-12-23), and the reflex deploy run 51261738588 of a later commit, read 2026-12-23"
+  ]
+}
