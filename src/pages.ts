@@ -114,12 +114,12 @@ const screen = (file: string, w: number, h: number, alt: string, caption: string
 export const PARTS: Part[] = [
   { icon: 'work', layer: 'You ask', name: 'A dashboard on my phone', value: '1 screen', label: 'that shows what is waiting on me', study: 'phone-dashboard-answer-first', wide: true,
     visual: () => screen('dashboard.webp', 720, 1043, 'The lab dashboard on a phone, filled with demo data: three items wait on you, and the first is to approve a run for a failover drill', 'Real screen, demo data', 'mx-auto max-w-[360px]') },
-  { icon: 'agents', layer: 'Agents work', name: 'Agents ask before they act', value: '8 of 39', label: 'lab tools can change anything, and every call is logged', study: 'lab-mcp-audited-tools', wide: true,
+  { icon: 'agents', layer: 'Agents work', name: 'Agents work through typed tools', value: '8 of 39', label: 'lab tools can change something, and every call is logged', study: 'lab-mcp-audited-tools', wide: true,
     visual: () => toolSquares() + screen('agent.webp', 640, 318, 'A chat where an agent asks to confirm a subtitle search, and waits. Names are blurred.', 'A second agent, for media, asking first. Names blurred.', 'mt-s4') },
   { icon: 'ai', layer: 'Agents work', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', study: 'thalamus-model-gateway', visual: gateway },
-  { icon: 'delivery', layer: 'Nothing slips through', name: 'Review and merge gate', value: MERGED_PRS, label: 'pull requests merged through it. The orange week was still running.', study: 'agent-merge-gate', visual: weekly },
+  { icon: 'delivery', layer: 'Nothing slips through', name: 'Review and merge gate', value: MERGED_PRS, label: 'pull requests merged through the gate. Bars show merges a week across all my repos; * marks a week still running.', study: 'agent-merge-gate', visual: weekly },
   { icon: 'secrets', layer: 'Nothing slips through', name: 'No standing deploy keys', value: '30 min', label: 'is the life of a deploy certificate', study: 'lab-runner-keyless-and-short-lived', visual: certificate },
-  { icon: 'iac', layer: 'It runs on', name: 'Three servers, built from code', value: '4 hours', label: 'to bring the main platform back after a fire', study: 'rack-loss-recovery', visual: machines },
+  { icon: 'iac', layer: 'It runs on', name: 'Three servers, built from code', value: '~4 hours', label: 'to bring the main platform back after a fire', study: 'rack-loss-recovery', visual: machines },
   { icon: 'monitoring', layer: 'It is watched', name: 'Metrics, logs and alerts', value: '46 of 47', label: 'targets up, with 41 alert rules, read Dec 22', study: 'observability-stack', visual: targets },
   { icon: 'data', layer: 'It is measured', name: 'A data warehouse', value: '101,417', label: 'log rows from 19 hosts, read Dec 23', study: 'log-warehouse-kafka-clickhouse', visual: warehouse },
   { icon: 'tools', layer: 'It is measured', name: 'Search, scored before changing it', value: '40 → 70%', label: 'right answer in the top 5, on 20 held-back questions', study: 'recall-search-before-and-after', wide: true, visual: searchScore },
@@ -151,7 +151,7 @@ const partCard = (p: Part, i: number) => {
 export function landingPage(): Page {
   const body = `
     <section class="pt-s4 sm:pt-s8" aria-label="Introduction">
-      <h1 class="sr-only">${esc(site.name)}. ${esc(site.role)}</h1>
+      <h1 class="sr-only">This is what I built. ${esc(site.name)}. ${esc(site.role)}</h1>
       <div class="grid items-center gap-s8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-16">
         <div class="min-w-0">
           <p class="m-0"><span class="toon-caption text-title3">${esc(site.name)}</span></p>

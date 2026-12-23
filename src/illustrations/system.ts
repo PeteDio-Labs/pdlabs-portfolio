@@ -7,7 +7,7 @@ const ORANGE = '#b4551c';
 const GREY = '#c9d5d9';
 
 /** Pull requests merged per week, from the merge gate study's table. The last week was still running. */
-export const WEEKS: [string, number][] = [['Nov 2', 238], ['9', 247], ['16', 151], ['23', 9], ['30', 85], ['Dec 7', 156], ['14', 146], ['21', 249]];
+export const WEEKS: [string, number][] = [['Nov 2', 238], ['9', 247], ['16', 151], ['23', 9], ['30', 85], ['Dec 7', 156], ['14', 146], ['21*', 249]];
 
 /** Each drawing is its own image with a text alternative. `id` keeps the arrowhead unique on the page. */
 const draw = (id: string, h: number, alt: string, body: string) =>
@@ -34,7 +34,7 @@ export const gateway = () =>
     arrow('M81 75H112') + arrow('M206 66L232 37') + arrow('M206 84L232 113') + '<text x="161" y="126" text-anchor="middle">cap $50</text>');
 
 export const weekly = () =>
-  draw('weekly', 146, `Pull requests merged each week: ${WEEKS.map(([d, n]) => `${d}, ${n}`).join('; ')}. The last week was still running.`,
+  draw('weekly', 146, `Pull requests merged each week: ${WEEKS.map(([d, n]) => `${d}, ${n}`).join('; ')}. The week marked with a star was still running.`,
     WEEKS.map(([d, n], i) => {
       const h = Math.max(3, Math.round((n / 249) * 100)), x = 4 + i * 40;
       return `<rect x="${x}" y="${122 - h}" width="30" height="${h}" rx="3" fill="${i === WEEKS.length - 1 ? ORANGE : BLUE}"/><text x="${x + 15}" y="${116 - h}" text-anchor="middle">${n}</text><text x="${x + 15}" y="140" text-anchor="middle">${d}</text>`;
@@ -49,7 +49,7 @@ const server = (x: number, label: string) =>
   `<g transform="translate(${x} 36)"><rect width="84" height="92" rx="6" fill="#ffffff" stroke="${INK}" stroke-width="2.5"/>${[0, 1, 2].map((i) => `<rect x="10" y="${10 + i * 25}" width="64" height="17" rx="3" fill="#10343f"/><circle cx="65" cy="${18.5 + i * 25}" r="3.5" fill="#6fcf8a"/>`).join('')}</g><text x="${x + 42}" y="148" text-anchor="middle">${label}</text>`;
 
 export const machines = () =>
-  draw('machines', 156, 'One git repository builds three servers. One of them holds the graphics cards.',
+  draw('machines', 156, 'Code in git sets up three servers. One of them holds the graphics cards.',
     box(105, 1, 110, 24, 'Code in git', ACCENT) + arrow('M148 25L54 34') + arrow('M160 25V32') + arrow('M172 25L266 34') +
     server(8, 'Server 1') + server(118, 'Server 2') + server(228, 'GPU server'));
 

@@ -81,6 +81,14 @@ test('every figure on the home page is in the study it links to', () => {
     ['recall-search-before-and-after', ['40%', '70%', '20 held-back']],
   ];
   for (const [slug, words] of said) for (const w of words) expect(study(slug)).toContain(w);
+  // Each card shows exactly the figure checked above, so a changed card figure fails here.
+  expect(Object.fromEntries(PARTS.map((p) => [p.study, p.value]))).toEqual({
+    'phone-dashboard-answer-first': '1 screen', 'lab-mcp-audited-tools': '8 of 39', 'thalamus-model-gateway': '$50', 'agent-merge-gate': '1,200+',
+    'lab-runner-keyless-and-short-lived': '30 min', 'rack-loss-recovery': '~4 hours', 'observability-stack': '46 of 47',
+    'log-warehouse-kafka-clickhouse': '101,417', 'recall-search-before-and-after': '40 → 70%',
+  });
+  // So do the figures written inside the drawings.
+  for (const w of ['315,550', '101,417', '>261<', '>40%<', '>70%<', 'cap $50', '30 minutes']) expect(home()).toContain(w);
   // The weekly bars are the merge gate study's own table.
   const gate = study('agent-merge-gate');
   for (const [, n] of WEEKS) expect(gate).toContain(`"${n}"`);
