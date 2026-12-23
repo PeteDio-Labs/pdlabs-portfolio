@@ -113,11 +113,11 @@ const screen = (file: string, w: number, h: number, alt: string, caption: string
 
 /** One real search of the lab and its top passage, drawn. The text is from a public runbook, read on 2026-12-23. */
 const asked = () =>
-  `<figure class="system-ask"><p class="system-q">What happens to Vault during an upgrade?</p><blockquote class="system-a">A Vault upgrade restarts the service, which seals it. The playbook upgrades the package, then waits for the KMS auto-unseal … It takes a snapshot first.</blockquote><figcaption class="system-note">A drawing of a real search and its top passage, Dec 23, cut for length.</figcaption></figure>`;
+  `<figure class="system-ask"><p class="system-q">What happens to Vault during an upgrade?</p><blockquote class="system-a">A Vault upgrade restarts the service, which seals it. The playbook upgrades the package, then waits for the KMS auto-unseal …</blockquote><figcaption class="system-note">A drawing of a real search and its top passage, Dec 23, cut for length.</figcaption></figure>`;
 
 export const PARTS: Part[] = [
   { icon: 'work', layer: 'You ask', name: 'A dashboard on my phone', value: '1 screen', label: 'that shows what is waiting on me', study: 'phone-dashboard-answer-first', wide: true,
-    visual: () => screen('dashboard.webp', 720, 1043, 'The lab dashboard on a phone, filled with demo data: three items wait on you, and the first is to approve a run for a failover drill', 'Real screen, demo data', 'mx-auto max-w-[360px]') },
+    visual: () => screen('dashboard.webp', 720, 739, 'The lab dashboard on a phone, filled with demo data: three items wait on you, and the first is to approve a run for a failover drill', 'Real screen, demo data', 'mx-auto max-w-[360px]') },
   { icon: 'agents', layer: 'Agents work', name: 'Agents work through typed tools', value: '8 of 39', label: 'lab tools could change something on Dec 22, and every call is logged', study: 'lab-mcp-audited-tools', wide: true,
     visual: toolSquares },
   { icon: 'ai', layer: 'Agents work', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', study: 'thalamus-model-gateway', visual: gateway },
