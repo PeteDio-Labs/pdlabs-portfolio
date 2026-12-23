@@ -49,6 +49,8 @@
 .lab-flow-back .lab-stage { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "id does" "figs figs"; row-gap: .4rem; }
 .lab-flow-back .lab-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 359px) { .lab-fig > b { font-size: 1.05rem; } .lab-stage-name { font-size: 1.3rem; } .lab-stage-icon { width: 26px; height: 26px; } .lab-stage { grid-template-columns: 6.4rem minmax(0, 1fr); column-gap: .5rem; } }
+/* Four stages in a row leave each too narrow for two figures side by side until the page is wide. */
+@media (min-width: 768px) and (max-width: 1023px) { .lab-flow > li:not(.lab-flow-back) .lab-figs { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 900px) {
   .lab-flow { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px; }
   .lab-flow > li + li::before { left: -22px; top: calc(50% - 8px); border: 8px solid transparent; border-left: 12px solid var(--color-toon-paper); border-right: 0; }
@@ -61,9 +63,7 @@
   .lab-flow-me .lab-stage { grid-template-areas: "id" "does"; }
   .lab-flow-back { grid-column: 1 / -1; }
   .lab-flow-back .lab-stage { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "id figs" "does figs"; column-gap: 2.5rem; row-gap: .2rem; align-items: center; }
-  .lab-flow-back .lab-fig > span { white-space: nowrap; }
   .lab-flow-back .lab-figs { margin-top: 0; }
-  .lab-flow-back .lab-fig { display: flex; align-items: baseline; gap: .5rem; }
   /* The loop: down from the servers into the way back, and up from it to me. */
   .lab-flow > li.lab-flow-back::before { left: auto; right: calc(12.5% - 19px); top: -22px; border: 8px solid transparent; border-top: 12px solid var(--color-toon-paper); border-bottom: 0; }
   .lab-flow > li.lab-flow-back::after { content: ""; position: absolute; left: calc(12.5% - 19px); top: -22px; border: 8px solid transparent; border-bottom: 12px solid var(--color-toon-paper); border-top: 0; }
