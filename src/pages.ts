@@ -179,7 +179,7 @@ export function landingPage(): Page {
           </div>
         </div>
         <figure class="system-hero-face toon-tilt-r relative m-0 w-[240px] max-w-full justify-self-center pb-s3 md:w-full md:max-w-[260px]">
-          ${portrait({ src: '/pedro-cutout.webp', alt: 'Pedro Delgadillo, in a black blazer and black t-shirt, on a light grey studio backdrop', width: 640, height: 768, backdrop: 'paper', accent: 'red' })}
+          ${portrait({ src: '/pedro-cutout.webp', alt: 'Pedro Delgadillo, in a black blazer and black t-shirt, on a light grey studio backdrop', width: 640, height: 768, backdrop: 'paper', accent: 'red' }).replace('loading="lazy"', 'loading="eager" fetchpriority="high"')}
           <figcaption class="toon-caption absolute -bottom-s1 left-s3">I build it and run it</figcaption>
         </figure>
       </div>
@@ -189,7 +189,7 @@ export function landingPage(): Page {
       ${kicker('01', 'The lab')}
       ${lettered('system-h', 'All of it', 'yellow', 'mb-s4 mt-s4 max-w-md')}
       <p class="mb-s8 mt-0 max-w-[52ch] text-title3">A home platform run like a small company’s. Each part links to the write-up behind it.</p>
-      <div class="toon-card mx-auto mb-s8 max-w-[760px] md:p-s8" style="--toon-shadow:${HEX.yellow}">${overview()}</div>
+      <div class="toon-card system-overview mb-s8 md:p-s8" style="--toon-shadow:${HEX.yellow}">${overview()}</div>
       <div class="grid gap-s8 lg:grid-cols-2">${PARTS.slice(0, SHOWN).map(partCard).join('')}</div>
       <details class="system-more mt-s8" data-open-wide>
         <summary class="toon-btn toon-btn-yellow"><span class="system-more-closed">Show the whole lab</span><span class="system-more-open">Show less of the lab</span><span class="sr-only">: ${PARTS.length - SHOWN} more parts</span></summary>
@@ -199,7 +199,7 @@ export function landingPage(): Page {
 
     <section id="roles" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="roles-h">
       ${kicker('02', 'Hiring?')}
-      <h2 id="roles-h" class="mb-s3 mt-s4 text-display2">Pick the role you hire for</h2>
+      ${lettered('roles-h', 'Pick the role you hire for', 'yellow', 'mb-s3 mt-s4 max-w-[760px]')}
       <p class="mb-s6 mt-0 max-w-[52ch] text-title3">Each role has its own page with the case studies that fit it.</p>
       <div class="grid gap-s8 md:grid-cols-3 md:gap-s6">${ROLES.map((r) => `<div class="min-w-0">${roleCover(r, 'h3', roleHref(r))}</div>`).join('')}</div>
       <p class="mt-s8 flex flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6"><a class="toon-btn toon-btn-yellow w-full text-center sm:w-auto" href="/work.html">All ${studies.length} case studies<span class="sr-only">, sortable by date and topic</span></a><a class="toon-link inline-flex min-h-[44px] items-center" href="${site.linkedin}">Message me on LinkedIn</a><a class="toon-link inline-flex min-h-[44px] items-center" href="/about.html">About me, and how I work</a></p>
@@ -567,7 +567,7 @@ export function legalPage(slug: 'privacy' | 'terms'): Page {
 const roleCover = (r: Role, h: 'h1' | 'h2' | 'h3', href = '') => `
   <${href ? 'a' : 'div'} ${href ? `href="${href}" ` : ''}class="relative block overflow-hidden rounded-[6px] border-4 border-toon-ink bg-toon-paper p-s5 text-toon-ink no-underline [background-image:radial-gradient(${HEX[r.accent]}_22%,transparent_24%)] [background-size:16px_16px] md:p-s6" style="box-shadow:10px 10px 0 ${HEX[r.accent]}" data-role-cover="${r.slug}">
     <span aria-hidden="true" class="block font-comic text-[6.5rem] leading-[.85] md:text-[8rem]" style="color:${HEX[r.accent]};-webkit-text-stroke:3px #061a20;text-shadow:5px 5px 0 #061a20">${r.letter}</span>
-    <${h} class="m-0 mt-s2 text-title1 font-bold leading-tight"><span class="rounded bg-toon-paper px-1">${esc(r.name)}</span></${h}>
+    <${h} class="m-0 mt-s2 text-title1 font-bold leading-tight"><span class="box-decoration-clone rounded bg-toon-paper px-1">${esc(r.name)}</span></${h}>
     <p class="m-0 mt-s3 max-w-[46ch] rounded bg-toon-paper px-1 text-title3 font-semibold">${esc(r.line)}</p>
     ${href ? `<span class="mt-s4 inline-flex min-h-[44px] items-center rounded bg-toon-paper px-1 font-bold underline">See the ${esc(r.short.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()))} studies<span class="sr-only">, a page of ${roleStudies(r).length} case studies</span></span>` : ''}
   </${href ? 'a' : 'div'}>`;

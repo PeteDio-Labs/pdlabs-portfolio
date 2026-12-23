@@ -386,7 +386,7 @@ test('the site study page links to the kit repository, not the removed kit page'
 test('every preloaded font is a file the kit ships', () => {
   const { existsSync } = require('node:fs');
   const hrefs = [...home().matchAll(/<link rel="preload" href="\/fonts\/([^"]+)" as="font"/g)].map((m) => m[1]);
-  expect(hrefs.length).toBe(2);
+  expect(hrefs.length).toBe(3);
   for (const f of hrefs) expect(existsSync(`node_modules/toonish-ui/dist/fonts/${f}`)).toBe(true);
 });
 
