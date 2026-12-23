@@ -117,15 +117,15 @@ const asked = () =>
 
 /** The parts, in the order a change meets them. The first part of each stage always shows; the rest open on request, and start open on a wide screen. */
 export const PARTS: Part[] = [
-  { icon: 'agents', stage: 'agents', name: 'Agents work through typed tools', value: '8 of 39', label: 'lab tools could change something on Dec 22, and every call is logged', short: 'tools can change', study: 'lab-mcp-audited-tools',
+  { icon: 'agents', stage: 'agents', name: 'Agents work through typed tools', value: '8 of 39', label: 'lab tools could change something on Dec 22, and every call is logged', short: 'tools can write, Dec 22', study: 'lab-mcp-audited-tools',
     visual: toolSquares },
-  { icon: 'ai', stage: 'agents', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', short: 'model cap a month', study: 'thalamus-model-gateway', visual: gateway },
-  { icon: 'delivery', stage: 'gate', name: 'Review and merge gate', value: MERGED_PRS, label: 'pull requests merged through the gate by Nov 13. The bars are merges a week across all my repos.', short: 'PRs merged', study: 'agent-merge-gate', visual: weekly },
+  { icon: 'ai', stage: 'agents', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', short: 'hosted model cap', study: 'thalamus-model-gateway', visual: gateway },
+  { icon: 'delivery', stage: 'gate', name: 'Review and merge gate', value: MERGED_PRS, label: 'pull requests merged through the gate by Nov 13. The bars are merges a week across all my repos.', short: 'PRs merged by Nov 13', study: 'agent-merge-gate', visual: weekly },
   { icon: 'secrets', stage: 'gate', name: 'No standing deploy keys', value: '30 min', label: 'is the life of a deploy certificate', short: 'deploy cert life', study: 'lab-runner-keyless-and-short-lived', visual: certificate },
   { icon: 'iac', stage: 'servers', name: 'Three servers, built from code', value: 'Same day', label: 'the main services were back after a fire', short: 'back after a fire', study: 'rack-loss-recovery', wide: true, visual: machines },
-  { icon: 'monitoring', stage: 'back', name: 'Metrics, logs and alerts', value: '46 of 47', label: 'targets up, with 41 alert rules, read Dec 22', short: 'targets up', study: 'observability-stack', visual: targets },
-  { icon: 'data', stage: 'back', name: 'A data warehouse', value: '673,900', label: 'log rows from 19 hosts, back to Dec 16, read Dec 23', short: 'log rows', study: 'log-warehouse-kafka-clickhouse', visual: warehouse },
-  { icon: 'tools', stage: 'back', name: 'Search, scored before changing it', value: '40 → 70%', label: 'right answer in the top 5, on 20 held-back questions', short: 'search, top 5', study: 'recall-search-before-and-after', wide: true, visual: () => asked() + searchScore() },
+  { icon: 'monitoring', stage: 'back', name: 'Metrics, logs and alerts', value: '46 of 47', label: 'targets up, with 41 alert rules, read Dec 22', short: 'targets up, Dec 22', study: 'observability-stack', visual: targets },
+  { icon: 'data', stage: 'back', name: 'A data warehouse', value: '673,900', label: 'log rows from 19 hosts, back to Dec 16, read Dec 23', short: 'log rows, Dec 23', study: 'log-warehouse-kafka-clickhouse', visual: warehouse },
+  { icon: 'tools', stage: 'back', name: 'Search, scored before changing it', value: '40 → 70%', label: 'right answer in the top 5, on 20 held-back questions', short: 'held-back search, top 5', study: 'recall-search-before-and-after', wide: true, visual: () => asked() + searchScore() },
 ];
 
 /** The stages of the flow, in order: I ask, agents work, the gate checks, the servers run it, and the result comes back. The board draws them on one screen, and the page then walks them. */
@@ -152,13 +152,13 @@ const board = () => `
             ${s.id === 'me' ? '' : `<span class="lab-figs">${partsOf(s.id).map((p) => `<span class="lab-fig"><b>${esc(p.value)}</b> <span>${esc(p.short)}</span></span>`).join('')}</span>`}
           </a></li>`).join('')}
         </ol>
-        <p class="system-note m-0 mt-s4">Pick a stage for the dated figure, a picture and the write-up.</p>
+        <p class="system-note m-0 mt-s4">Pick a stage for a picture and the write-up of each figure.</p>
       </nav>`;
 
 /** The plate that opens a stage: its icon, its name in the display type, and what it does. */
 const plate = (id: string) => {
   const s = STAGES.find((x) => x.id === id)!;
-  return `<div class="lab-plate"><span class="lab-plate-icon">${SERVICE_ICONS[s.icon]}</span><div class="min-w-0"><h3 class="m-0 leading-none">${letters(s.name, s.accent, { cls: 'lab-plate-name' })}</h3><p class="m-0 mt-s1 font-mono text-footnote font-bold">${esc(s.does)}</p></div></div>`;
+  return `<div class="lab-plate"><span class="lab-plate-icon">${SERVICE_ICONS[s.icon]}</span><div class="min-w-0"><h3 class="m-0 leading-none"><span class="sr-only">${esc(s.name)}</span><span aria-hidden="true">${letters(s.name, s.accent, { cls: 'lab-plate-name' })}</span></h3><p class="m-0 mt-s1 font-mono text-footnote font-bold">${esc(s.does)}</p></div></div>`;
 };
 
 /** The arrow from one stage to the next. */
