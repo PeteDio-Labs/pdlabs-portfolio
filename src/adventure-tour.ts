@@ -17,7 +17,8 @@ const VIEW = { left: -5.4, right: 5.4, top: 3.4, bottom: -9.4 };
 
 export async function mountTour(host: HTMLElement, opts: TourOpts) {
   host.setAttribute('role', 'dialog'); host.setAttribute('aria-modal', 'true'); host.setAttribute('aria-label', 'The lab is a brain: a 3D tour. Press Escape or Read as text for the page version.'); host.tabIndex = -1;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The site's motion switch decides (it starts off when the device asks for reduced motion). The button here pauses or plays.
+  let still = document.documentElement.dataset.motion === 'off' || (!document.documentElement.dataset.motion && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const cv = renderer.domElement; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation'; cv.setAttribute('aria-hidden', 'true'); host.appendChild(cv);
@@ -73,7 +74,9 @@ export async function mountTour(host: HTMLElement, opts: TourOpts) {
     const title = el('div', `color:${PAPER}`); title.append(el('div', 'font:800 22px/1.1 system-ui', 'The lab is a brain'), el('div', `color:${PALE};font:500 13px/1.35 system-ui;margin-top:2px`, 'Each region runs one part of the server.'));
     const btnCss = `flex:none;min-height:44px;padding:0 14px;border:2px solid ${INK};border-radius:10px;box-shadow:2px 2px 0 ${INK};background:${PAPER};color:${INK};font:700 14px system-ui;cursor:pointer`;
     const btn = (text: string, fn: () => void) => { const b = el('button', btnCss, text); b.type = 'button'; b.onclick = fn; return b; };
-    head.append(title, btn('Read as text', () => { dispose(); opts.onClose(); })); host.appendChild(head);
+    const tools = el('div', 'display:flex;flex-direction:column;gap:8px;align-items:stretch');
+    const motion = btn(still ? 'Play motion' : 'Pause motion', () => { still = !still; motion.textContent = still ? 'Play motion' : 'Pause motion'; });
+    tools.append(btn('Read as text', () => { dispose(); opts.onClose(); }), motion); head.append(title, tools); host.appendChild(head);
 
     const panel = el('div', 'position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px');
     const count = el('div', `flex:1;text-align:center;color:${PAPER};font:700 14px system-ui`);
@@ -91,7 +94,7 @@ export async function mountTour(host: HTMLElement, opts: TourOpts) {
       const fact = (k: string, v: string) => { const d = el('div', 'color:#3f5a61;font:500 13px/1.45 system-ui', `${k}: `); d.append(el('strong', `color:${INK}`, v)); return d; };
       card.replaceChildren(top, el('p', 'margin:4px 0 6px;font:400 15px/1.35 system-ui', p.body), fact('Runs on', p.runs), fact('Skill', p.skill));
       const study = opts.studies[p.id];
-      if (study) { const a = el('a', `display:inline-flex;align-items:center;min-height:44px;color:${INK};font:700 14px system-ui`, `Case study: ${study.title}`); a.href = study.href; card.appendChild(a); }
+      if (study) { const a = el('a', `display:inline-flex;align-items:center;min-height:44px;color:${INK};font:700 14px system-ui`, `Case study: ${study.title}`); a.href = study.href; a.addEventListener('click', () => { dispose(); opts.onClose(); }); card.appendChild(a); }
       card.scrollTop = 0;
       const inside = regions[p.id]!.inside;
       for (const [id, r] of Object.entries(regions)) {
@@ -140,9 +143,11 @@ export async function mountTour(host: HTMLElement, opts: TourOpts) {
 
     fit(); go(at); fit();
     ro = new ResizeObserver(fit); ro.observe(host); ro.observe(panel);
+    let clock = 0, last = 0;
     renderer.setAnimationLoop((ms) => {
       if (!host.isConnected) { dispose(); return; }
-      const t = still ? 0 : ms / 1000;
+      if (!still) clock += Math.min(ms - last, 100) / 1000;
+      last = ms; const t = clock;
       brain.rotation.y = Math.sin(t * .5) * .09;
       dots.forEach((d, i) => d.position.copy(wires[at]!.curve.getPoint((i / 3 + t * .25) % 1)));
       renderer.render(scene, cam);
