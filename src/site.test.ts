@@ -671,6 +671,13 @@ test('the build chip shows on a staging build with its commit and never on produ
   expect(run({ BUILD_ENV: 'staging', BUILD_SHA: 'c6329d4aaaa' })).toContain('<aside class="toon-build" aria-label="Build" data-toon-build="staging">staging build <code>c6329d4</code></aside>');
 });
 
+test('a study page prints its last-updated date in Eastern time, and only when the table gave one', () => {
+  const s = studies[0]!;
+  const html = studyPage({ ...s, updated: "2026-12-16T03:30:00.000Z" }).body;
+  expect(html).toContain('Last updated <time datetime="2026-12-16T03:30:00.000Z">Dec 15, 2026</time>');
+  expect(studyPage({ ...s, updated: undefined }).body).not.toContain('Last updated');
+});
+
 test('adventure: six chapters, one per layer, and each link goes to a study that exists', () => {
   expect(CHAPTERS.map((c) => c.id)).toEqual(['hardware', 'platform', 'data', 'identity_edge', 'delivery', 'change']);
   const html = adventurePage().body;

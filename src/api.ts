@@ -6,6 +6,8 @@ import type { CaseStudy } from './content.ts';
 export interface StudySummary {
   slug: string;
   date: string;
+  /** When the study was last edited, when the table was read. */
+  updated?: string;
   tag: string;
   title: string;
   summary: string;
@@ -17,7 +19,7 @@ export interface StudySummary {
 }
 
 export function summaryOf(s: CaseStudy): StudySummary {
-  return { slug: s.slug, date: s.date, tag: s.tag, title: s.title, summary: s.summary, stat: s.stat, url: `/work/${s.slug}.html`, api: `/api/studies/${s.slug}.json` };
+  return { slug: s.slug, date: s.date, ...(s.updated ? { updated: s.updated } : {}), tag: s.tag, title: s.title, summary: s.summary, stat: s.stat, url: `/work/${s.slug}.html`, api: `/api/studies/${s.slug}.json` };
 }
 
 /** One study with its sections, skills and, when content/fit.json has one, the roles it fits. */
