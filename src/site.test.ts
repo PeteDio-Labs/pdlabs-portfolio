@@ -75,7 +75,7 @@ test('every figure on the home page is in the study it links to', () => {
     ['thalamus-model-gateway', ['$50']],
     ['agent-merge-gate', ['Over 1,200 pull requests']],
     ['lab-runner-keyless-and-short-lived', ['30-minute']],
-    ['rack-loss-recovery', ['about four hours']],
+    ['rack-loss-recovery', ['the same day']],
     ['observability-stack', ['47 targets', '46 up', '41 alert rules']],
     ['log-warehouse-kafka-clickhouse', ['101,417', '19 hosts', '315,550', '261']],
     ['recall-search-before-and-after', ['40%', '70%', '20 held-back']],
@@ -84,7 +84,7 @@ test('every figure on the home page is in the study it links to', () => {
   // Each card shows exactly the figure checked above, so a changed card figure fails here.
   expect(Object.fromEntries(PARTS.map((p) => [p.study, p.value]))).toEqual({
     'phone-dashboard-answer-first': '1 screen', 'lab-mcp-audited-tools': '8 of 39', 'thalamus-model-gateway': '$50', 'agent-merge-gate': '1,200+',
-    'lab-runner-keyless-and-short-lived': '30 min', 'rack-loss-recovery': '~4 hours', 'observability-stack': '46 of 47',
+    'lab-runner-keyless-and-short-lived': '30 min', 'rack-loss-recovery': 'Same day', 'observability-stack': '46 of 47',
     'log-warehouse-kafka-clickhouse': '101,417', 'recall-search-before-and-after': '40 → 70%',
   });
   // So do the figures written inside the drawings.

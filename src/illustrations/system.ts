@@ -6,8 +6,8 @@ const BLUE = '#175a8c';
 const ORANGE = '#b4551c';
 const GREY = '#c9d5d9';
 
-/** Pull requests merged per week, from the merge gate study's table. The last week was still running. */
-export const WEEKS: [string, number][] = [['Nov 2', 238], ['9', 247], ['16', 151], ['23', 9], ['30', 85], ['Dec 7', 156], ['14', 146], ['21*', 249]];
+/** Pull requests merged per complete week, from the merge gate study's table. */
+export const WEEKS: [string, number][] = [['Nov 2', 238], ['9', 247], ['16', 151], ['23', 9], ['30', 85], ['Dec 7', 156], ['14', 146]];
 
 /** Each drawing is its own image with a text alternative. `id` keeps the arrowhead unique on the page. */
 const draw = (id: string, h: number, alt: string, body: string) =>
@@ -25,8 +25,9 @@ export const overview = () =>
     '<text x="156" y="88" text-anchor="middle">metrics and alerts come back</text>');
 
 export const toolSquares = () =>
-  draw('tools', 84, '39 squares, one for each lab tool. Eight are highlighted: the tools that can change something.',
-    Array.from({ length: 39 }, (_, i) => `<rect x="${2 + (i % 13) * 24.5}" y="${2 + Math.floor(i / 13) * 28}" width="19" height="21" rx="3" fill="${i < 8 ? ORANGE : GREY}" stroke="${INK}" stroke-width="2"/>`).join(''));
+  draw('tools', 108, '39 squares, one for each lab tool. Eight are highlighted: the tools that can change something.',
+    Array.from({ length: 39 }, (_, i) => `<rect x="${2 + (i % 13) * 24.5}" y="${2 + Math.floor(i / 13) * 28}" width="19" height="21" rx="3" fill="${i < 8 ? ORANGE : GREY}" stroke="${INK}" stroke-width="2"/>`).join('') +
+    `<rect x="2" y="92" width="12" height="12" rx="2" fill="${ORANGE}" stroke="${INK}" stroke-width="1.5"/><text x="20" y="102">8 can change</text><rect x="170" y="92" width="12" height="12" rx="2" fill="${GREY}" stroke="${INK}" stroke-width="1.5"/><text x="188" y="102">31 only read</text>`);
 
 export const gateway = () =>
   draw('gateway', 150, 'Every model call goes to one gateway, which routes it to my own graphics cards or to a hosted model behind a 50 dollar monthly cap',
@@ -34,10 +35,10 @@ export const gateway = () =>
     arrow('M81 75H112') + arrow('M206 66L232 37') + arrow('M206 84L232 113') + '<text x="161" y="126" text-anchor="middle">cap $50</text>');
 
 export const weekly = () =>
-  draw('weekly', 146, `Pull requests merged each week: ${WEEKS.map(([d, n]) => `${d}, ${n}`).join('; ')}. The week marked with a star was still running.`,
+  draw('weekly', 146, `Pull requests merged each week: ${WEEKS.map(([d, n]) => `week of ${d}, ${n}`).join('; ')}.`,
     WEEKS.map(([d, n], i) => {
-      const h = Math.max(3, Math.round((n / 249) * 100)), x = 4 + i * 40;
-      return `<rect x="${x}" y="${122 - h}" width="30" height="${h}" rx="3" fill="${i === WEEKS.length - 1 ? ORANGE : BLUE}"/><text x="${x + 15}" y="${116 - h}" text-anchor="middle">${n}</text><text x="${x + 15}" y="140" text-anchor="middle">${d}</text>`;
+      const h = Math.max(3, Math.round((n / 247) * 100)), x = 8 + i * 44;
+      return `<rect x="${x}" y="${122 - h}" width="30" height="${h}" rx="3" fill="${BLUE}"/><text x="${x + 15}" y="${116 - h}" text-anchor="middle">${n}</text><text x="${x + 15}" y="140" text-anchor="middle">${d}</text>`;
     }).join(''));
 
 export const certificate = () =>

@@ -80,7 +80,7 @@ for (const f of shots) await Bun.write(`${out}/${f}`, Bun.file(`public/${f}`));
 console.log(`copied ${shots.length} study screenshot(s)`);
 
 // The home page's two screenshots.
-for (const f of ['dashboard.webp', 'agent.webp']) await Bun.write(`${out}/home/${f}`, Bun.file(`public/home/${f}`));
+for (const f of ['dashboard.webp']) await Bun.write(`${out}/home/${f}`, Bun.file(`public/home/${f}`));
 
 // Static assets and machine-readable files. The sitemap lists every page except the 404 and the moved kit page, and dates each study by its own date.
 await Bun.write(`${out}/motion.js`, motionScript);
