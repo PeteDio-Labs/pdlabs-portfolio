@@ -111,18 +111,22 @@ export interface Part {
 const screen = (file: string, w: number, h: number, alt: string, caption: string, cls = '') =>
   `<figure class="m-0 ${cls}"><img class="system-screen" src="/home/${file}" width="${w}" height="${h}" alt="${esc(alt)}"><figcaption class="system-note">${esc(caption)}</figcaption></figure>`;
 
+/** One real search of the lab and its top passage, drawn. The text is from a public runbook, read on 2026-12-23. */
+const asked = () =>
+  `<figure class="system-ask"><p class="system-q">What happens to Vault during an upgrade?</p><blockquote class="system-a">A Vault upgrade restarts the service, which seals it. The playbook upgrades the package, then waits for the KMS auto-unseal …</blockquote><figcaption class="system-note">A drawing of a real search and its top passage, Dec 23, cut for length.</figcaption></figure>`;
+
 export const PARTS: Part[] = [
   { icon: 'work', layer: 'You ask', name: 'A dashboard on my phone', value: '1 screen', label: 'that shows what is waiting on me', study: 'phone-dashboard-answer-first', wide: true,
-    visual: () => screen('dashboard.webp', 720, 1043, 'The lab dashboard on a phone, filled with demo data: three items wait on you, and the first is to approve a run for a failover drill', 'Real screen, demo data', 'mx-auto max-w-[360px]') },
-  { icon: 'agents', layer: 'Agents work', name: 'Agents work through typed tools', value: '8 of 39', label: 'lab tools can change something, and every call is logged', study: 'lab-mcp-audited-tools', wide: true,
-    visual: () => toolSquares() + screen('agent.webp', 640, 318, 'A chat where an agent asks to confirm a subtitle search, and waits. Names are blurred.', 'A second agent, for media, asking first. Names blurred.', 'mt-s4') },
+    visual: () => screen('dashboard.webp', 720, 739, 'The lab dashboard on a phone, filled with demo data: three items wait on you, and the first is to approve a run for a failover drill', 'Real screen, demo data', 'mx-auto max-w-[360px]') },
+  { icon: 'agents', layer: 'Agents work', name: 'Agents work through typed tools', value: '8 of 39', label: 'lab tools could change something on Dec 22, and every call is logged', study: 'lab-mcp-audited-tools', wide: true,
+    visual: toolSquares },
   { icon: 'ai', layer: 'Agents work', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', study: 'thalamus-model-gateway', visual: gateway },
-  { icon: 'delivery', layer: 'Nothing slips through', name: 'Review and merge gate', value: MERGED_PRS, label: 'pull requests merged through the gate. Bars show merges a week across all my repos; * marks a week still running.', study: 'agent-merge-gate', visual: weekly },
+  { icon: 'delivery', layer: 'Nothing slips through', name: 'Review and merge gate', value: MERGED_PRS, label: 'pull requests merged through the gate by Nov 13. The bars are merges a week across all my repos.', study: 'agent-merge-gate', visual: weekly },
   { icon: 'secrets', layer: 'Nothing slips through', name: 'No standing deploy keys', value: '30 min', label: 'is the life of a deploy certificate', study: 'lab-runner-keyless-and-short-lived', visual: certificate },
-  { icon: 'iac', layer: 'It runs on', name: 'Three servers, built from code', value: '~4 hours', label: 'to bring the main platform back after a fire', study: 'rack-loss-recovery', visual: machines },
+  { icon: 'iac', layer: 'It runs on', name: 'Three servers, built from code', value: 'Same day', label: 'the main services were back after a fire', study: 'rack-loss-recovery', visual: machines },
   { icon: 'monitoring', layer: 'It is watched', name: 'Metrics, logs and alerts', value: '46 of 47', label: 'targets up, with 41 alert rules, read Dec 22', study: 'observability-stack', visual: targets },
   { icon: 'data', layer: 'It is measured', name: 'A data warehouse', value: '101,417', label: 'log rows from 19 hosts, read Dec 23', study: 'log-warehouse-kafka-clickhouse', visual: warehouse },
-  { icon: 'tools', layer: 'It is measured', name: 'Search, scored before changing it', value: '40 → 70%', label: 'right answer in the top 5, on 20 held-back questions', study: 'recall-search-before-and-after', wide: true, visual: searchScore },
+  { icon: 'tools', layer: 'It is measured', name: 'Search, scored before changing it', value: '40 → 70%', label: 'right answer in the top 5, on 20 held-back questions', study: 'recall-search-before-and-after', wide: true, visual: () => asked() + searchScore() },
 ];
 
 /** The comic word on a part's card. */
@@ -155,6 +159,7 @@ export function landingPage(): Page {
       <div class="grid items-center gap-s8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-16">
         <div class="min-w-0">
           <p class="m-0"><span class="toon-caption text-title3">${esc(site.name)}</span></p>
+          <p class="mb-0 mt-s3 text-title2 font-bold">${esc(site.role)}</p>
           <div class="relative z-0 mt-s4 grid gap-s2 text-[19vw] leading-[.92] sm:text-[min(12vw,7.5rem)]" aria-hidden="true">
             <div>${letters('This is', 'blue', { live: true })}</div>
             <div>${letters('what I', 'yellow', { live: true })}</div>
@@ -269,7 +274,7 @@ export function aboutPage(): Page {
         ${reviewBeat(1, 'Merge all.', 'He hates pasting prompts for jobs that don’t need him. So he built a lab where I do the typing and he does the deciding. “Lock in A” is a complete design meeting.', `${rcpt('/work/ending-prompt-handoffs.html', 'ending the prompts')} · quotes: banter`)}
         ${reviewBeat(2, 'I can’t scroll.', 'He reviews on his phone. My desktop tests passed. His thumb found a sideways scroll trap anyway. The cards are a swipe deck now, and the page scrolls.', 'banter: no public receipt')}
         ${reviewBeat(3, 'Looks AI.', 'Cream paper: rejected. Fancy fonts: rejected. Template grids: rejected. Several font sets died before Bangers and IBM Plex survived. He was right each time, which is annoying.', 'banter: no public receipt')}
-        ${reviewBeat(4, 'I’m dramatic.', 'His words, not mine. Then a RAID controller caught fire, and the platform came back from code and backups in about four hours. Some of the drama is earned.', rcpt('/work/rack-loss-recovery.html', 'the rack loss'))}
+        ${reviewBeat(4, 'I’m dramatic.', 'His words, not mine. Then a RAID controller caught fire, and the main services came back from code and backups the same day. Some of the drama is earned.', rcpt('/work/rack-loss-recovery.html', 'the rack loss'))}
         ${reviewBeat(5, 'Make it smooth.', 'It was past 2 AM when he said the dashboard sold him because its tabs swap without a hop or a skip. So this site became the same kind of app that night, and he will review it in the morning. I work the night shift.', 'banter: no public receipt')}
       </ol>
       <p class="toon-caption toon-tilt-r mt-s8 normal-case">Verdict: demanding, fast, allergic to templates. Would take the job again. Nobody asked me.</p>
@@ -553,7 +558,7 @@ const roleCover = (r: Role, h: 'h1' | 'h2' | 'h3', href = '') => `
     <span aria-hidden="true" class="block font-comic text-[6.5rem] leading-[.85] md:text-[8rem]" style="color:${HEX[r.accent]};-webkit-text-stroke:3px #061a20;text-shadow:5px 5px 0 #061a20">${r.letter}</span>
     <${h} class="m-0 mt-s2 text-title1 font-bold leading-tight"><span class="rounded bg-toon-paper px-1">${esc(r.name)}</span></${h}>
     <p class="m-0 mt-s3 max-w-[46ch] rounded bg-toon-paper px-1 text-title3 font-semibold">${esc(r.line)}</p>
-    ${href ? `<span class="mt-s4 inline-flex min-h-[44px] items-center rounded bg-toon-paper px-1 font-bold underline">See the ${esc(r.short.toLowerCase())} studies<span class="sr-only">, a page of ${roleStudies(r).length} case studies</span></span>` : ''}
+    ${href ? `<span class="mt-s4 inline-flex min-h-[44px] items-center rounded bg-toon-paper px-1 font-bold underline">See the ${esc(r.short.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase()))} studies<span class="sr-only">, a page of ${roleStudies(r).length} case studies</span></span>` : ''}
   </${href ? 'a' : 'div'}>`;
 
 /** The studies on a role's page: every study whose `tracks` names the role's letter, newest first, capped at six. Until a study carries `tracks`, the role's seeded list stands in. */

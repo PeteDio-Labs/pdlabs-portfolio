@@ -4,7 +4,7 @@
   "title": "Recovering a burnt server from backups and config in git",
   "tag": "Resilience",
   "accent": "red",
-  "summary": "A RAID controller caught fire while I was debugging a power supply. Infrastructure as code and off-cluster backups brought the platform back in about four hours,, and I wrote down every mistake, including my own.",
+  "summary": "A RAID controller caught fire while I was debugging a power supply. Infrastructure as code and off-cluster backups brought the main services back the same day, and I wrote down every mistake, including my own.",
   "stat": {
     "value": "Same day",
     "label": "the main platform was rebuilt from code and backups"
