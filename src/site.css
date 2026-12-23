@@ -24,18 +24,97 @@
 .system-ask { margin: .75rem 0 1.25rem; }
 .system-q { margin: 0 0 0 auto; width: fit-content; max-width: 90%; border: 3px solid var(--color-toon-ink); border-radius: 14px 14px 2px 14px; background: #f3c6a5; color: var(--color-toon-ink); padding: .5rem .75rem; font-weight: 700; }
 .system-a { margin: .75rem 0 0; max-width: 95%; border: 3px solid var(--color-toon-ink); border-radius: 14px 14px 14px 2px; background: #fff; color: var(--color-toon-ink); padding: .5rem .75rem; }
-.system-hero { display: grid; gap: 2rem; align-items: center; grid-template-areas: "head" "shot" "more" "face"; }
-.system-hero-head { grid-area: head; }
-.system-hero-shot { grid-area: shot; }
-.system-hero-more { grid-area: more; }
-.system-hero-face { grid-area: face; }
-@media (min-width: 768px) {
-  .system-hero { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 4rem; grid-template-areas: "head shot" "more face"; }
-  .system-hero-shot { align-self: end; }
-  .system-hero-more { align-self: start; }
+/* The hero: the name, the title, and under them the board. */
+.lab-hero { display: grid; gap: .75rem; }
+.lab-hero-title { display: grid; gap: .15em; font-size: 14.5vw; line-height: .92; }
+@media (min-width: 640px) { .lab-hero-title { display: flex; flex-wrap: wrap; column-gap: .28em; font-size: min(9.4vw, 5.9rem); } }
+
+/* The board: the whole lab on one screen. A row per stage on a phone, and from 900 px four stages in a line with the
+   way back under them. Each stage is one link, and the arrows between them are decoration drawn on the list items. */
+.lab-board { margin-top: 1.25rem; }
+.lab-flow { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
+.lab-flow > li { position: relative; min-width: 0; }
+.lab-flow > li + li::before { content: ""; position: absolute; left: 2.1rem; top: -13px; border: 7px solid transparent; border-top: 10px solid var(--color-toon-paper); border-bottom: 0; }
+.lab-stage { display: grid; grid-template-columns: 6.9rem minmax(0, 1fr); grid-template-areas: "id figs" "does figs"; column-gap: .75rem; align-items: center; height: 100%; min-height: 44px; box-sizing: border-box; padding: .5rem .75rem; border: 3px solid var(--color-toon-ink); border-radius: 12px; background: var(--color-toon-paper); color: var(--color-toon-ink); text-decoration: none; box-shadow: 4px 4px 0 var(--lab-accent); transition: transform .15s ease-out; }
+.lab-stage:hover { transform: translateY(-2px); }
+.lab-stage-id { grid-area: id; display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.lab-stage-icon { flex: none; width: 30px; height: 30px; }
+.lab-stage-icon svg { display: block; width: 100%; height: 100%; }
+.lab-stage-name { font-family: var(--font-comic, var(--font-display)); font-size: 1.5rem; line-height: 1; letter-spacing: .03em; text-transform: uppercase; }
+.lab-stage-does { grid-area: does; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .75rem; font-weight: 600; line-height: 1.25; }
+.lab-figs { grid-area: figs; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; align-items: start; }
+.lab-fig { display: block; min-width: 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .75rem; font-weight: 600; line-height: 1.25; }
+.lab-fig > b { display: block; font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 1.3rem; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; white-space: nowrap; }
+.lab-fig:only-child { grid-column: 1 / -1; }
+.lab-flow-me .lab-stage { grid-template-areas: "id does"; background: #f3c6a5; }
+.lab-flow-back .lab-stage { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "id does" "figs figs"; row-gap: .4rem; }
+.lab-flow-back .lab-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 359px) { .lab-fig > b { font-size: 1.05rem; } .lab-stage-name { font-size: 1.3rem; } .lab-stage-icon { width: 26px; height: 26px; } .lab-stage { grid-template-columns: 6.4rem minmax(0, 1fr); column-gap: .5rem; } }
+@media (min-width: 900px) {
+  .lab-flow { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px; }
+  .lab-flow > li + li::before { left: -22px; top: calc(50% - 8px); border: 8px solid transparent; border-left: 12px solid var(--color-toon-paper); border-right: 0; }
+  .lab-stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "does" "figs"; align-content: start; row-gap: .35rem; padding: .9rem 1rem 1rem; }
+  .lab-stage-icon { width: 36px; height: 36px; }
+  .lab-stage-name { font-size: 1.9rem; }
+  .lab-stage-does { font-size: .8125rem; }
+  .lab-figs { margin-top: .35rem; }
+  .lab-fig > b { font-size: 1.5rem; }
+  .lab-flow-me .lab-stage { grid-template-areas: "id" "does"; }
+  .lab-flow-back { grid-column: 1 / -1; }
+  .lab-flow-back .lab-stage { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "id figs" "does figs"; column-gap: 2.5rem; row-gap: .2rem; align-items: center; }
+  .lab-flow-back .lab-fig > span { white-space: nowrap; }
+  .lab-flow-back .lab-figs { margin-top: 0; }
+  .lab-flow-back .lab-fig { display: flex; align-items: baseline; gap: .5rem; }
+  /* The loop: down from the servers into the way back, and up from it to me. */
+  .lab-flow > li.lab-flow-back::before { left: auto; right: calc(12.5% - 19px); top: -22px; border: 8px solid transparent; border-top: 12px solid var(--color-toon-paper); border-bottom: 0; }
+  .lab-flow > li.lab-flow-back::after { content: ""; position: absolute; left: calc(12.5% - 19px); top: -22px; border: 8px solid transparent; border-bottom: 12px solid var(--color-toon-paper); border-top: 0; }
 }
-.system-more > summary { display: flex; min-height: 44px; align-items: center; justify-content: center; cursor: pointer; list-style: none; }
-.system-more > summary::-webkit-details-marker { display: none; }
-.system-more-open, .system-more[open] .system-more-closed { display: none; }
-.system-more[open] .system-more-open { display: inline; }
+
+/* A stage further down the page: a plate with its icon and name, its parts, and an arrow to the next stage. */
+.lab-plate { display: flex; align-items: center; gap: .9rem; }
+.lab-plate-icon { flex: none; width: 60px; height: 60px; box-sizing: border-box; padding: 5px; border: 3px solid var(--color-toon-ink); border-radius: 14px; background: var(--color-toon-paper); box-shadow: 3px 3px 0 var(--color-toon-ink); }
+.lab-plate-icon svg { display: block; width: 100%; height: 100%; }
+.lab-plate-name { font-size: 2.6rem; line-height: 1; }
+.lab-next { position: relative; width: 60px; height: 44px; margin: .9rem 0 .6rem; }
+.lab-next::before { content: ""; position: absolute; left: 28px; top: 0; bottom: 12px; border-left: 4px dotted var(--color-toon-paper); }
+.lab-next::after { content: ""; position: absolute; left: 21px; bottom: 0; border: 9px solid transparent; border-top: 13px solid var(--color-toon-paper); border-bottom: 0; }
+@media (min-width: 768px) { .lab-plate-name { font-size: 3.25rem; } .lab-next { height: 80px; margin: 1.75rem 0 1rem; } }
+
+/* The first stage: who asks, and the screen he asks from. */
+.lab-me { display: grid; gap: 1.25rem 1rem; grid-template-columns: 116px minmax(0, 1fr); grid-template-areas: "face text" "act act" "shot shot"; align-items: start; }
+.lab-me-face { grid-area: face; }
+.lab-me-cap { display: block; margin: -.6rem -.25rem 0 .4rem; position: relative; transform: rotate(-2deg); line-height: 1.3; }
+.lab-me-text { grid-area: text; font-size: 1rem; line-height: 1.5; }
+.lab-me-act { grid-area: act; }
+.lab-me-shot { grid-area: shot; }
+@media (min-width: 768px) {
+  .lab-me { grid-template-columns: 200px minmax(0, 1fr) minmax(0, 23rem); grid-template-areas: "face text shot" "face act shot"; gap: 1.25rem 2.5rem; }
+  .lab-me-face { align-self: center; }
+  .lab-me-text { align-self: end; font-size: 1.25rem; }
+  .lab-me-act { align-self: start; }
+  .lab-me-shot { align-self: center; }
+  .lab-me-cap { display: inline-block; margin: -1rem 0 0 .75rem; }
+}
+
+/* A part's card. The head is the icon, the name, the figure and what it counts. A later part is a disclosure, and its
+   closed row is that same head, so it still says the figure. */
+.lab-part-head { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; }
+.lab-part-head > .system-icon { grid-row: 1; grid-column: 1; }
+.lab-part-name { grid-row: 1; grid-column: 2; margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
+.lab-part-head > .system-value { grid-column: 1 / -1; display: block; }
+.lab-part-label { grid-column: 1 / -1; display: block; font-size: 1.0625rem; line-height: 1.45; }
+.lab-part-chev { grid-row: 1; grid-column: 3; width: 12px; height: 12px; margin: 0 6px 6px; border: solid var(--color-toon-ink); border-width: 0 3px 3px 0; transform: rotate(45deg); transition: transform .15s ease-out; }
+.lab-part-more > summary { min-height: 44px; cursor: pointer; list-style: none; }
+.lab-part-more > summary::-webkit-details-marker { display: none; }
+.lab-part-more:not([open]) .system-value { margin-top: .4rem; font-size: 2rem; }
+.lab-part-more[open] .lab-part-chev { margin: 6px 6px 0; transform: rotate(225deg); }
+.lab-part-body { margin-top: .75rem; }
+.lab-part { display: flex; flex-direction: column; }
+.lab-part > .lab-part-body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; }
+.lab-part > .lab-part-body > .system-draw { margin-block: auto; }
+@media (min-width: 1024px) {
+  .lab-part-wide:not(:has(details)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.5rem; align-items: center; }
+  .lab-part-wide .lab-part-more .lab-part-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.5rem; align-items: center; }
+  .lab-part-wide .lab-part-more .system-ask { margin: 0; }
+}
 .system-note { margin-top: .5rem; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .8125rem; }

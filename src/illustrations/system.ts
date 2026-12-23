@@ -18,12 +18,6 @@ const arrow = (d: string) => `<path d="${d}" fill="none" stroke="${INK}" stroke-
 const meter = (y: number, label: string, value: string, frac: number, fill = BLUE) =>
   `<text x="0" y="${y + 12}">${label}</text><text x="320" y="${y + 12}" text-anchor="end">${value}</text><rect x="0" y="${y + 18}" width="320" height="14" rx="3" fill="${GREY}"/><rect x="0" y="${y + 18}" width="${Math.max(3, Math.round(320 * frac))}" height="14" rx="3" fill="${fill}"/>`;
 
-export const overview = () =>
-  draw('overview', 92, 'How it connects: I ask, agents work, a gate checks the change, the servers run it, and metrics and alerts come back to me',
-    box(1, 8, 56, 36, 'Me', ACCENT) + box(79, 8, 66, 36, 'Agents') + box(167, 8, 60, 36, 'Gate') + box(249, 8, 70, 36, 'Servers') +
-    arrow('M57 26H75') + arrow('M145 26H163') + arrow('M227 26H245') + arrow('M284 44V72H29V47') +
-    '<text x="156" y="88" text-anchor="middle">metrics and alerts come back</text>');
-
 export const toolSquares = () =>
   draw('tools', 108, '39 squares, one for each lab tool. Eight are highlighted: the tools that can change something.',
     Array.from({ length: 39 }, (_, i) => `<rect x="${2 + (i % 13) * 24.5}" y="${2 + Math.floor(i / 13) * 28}" width="19" height="21" rx="3" fill="${i < 8 ? ORANGE : GREY}" stroke="${INK}" stroke-width="2"/>`).join('') +

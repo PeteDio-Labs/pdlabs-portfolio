@@ -1,7 +1,7 @@
 import { esc, md } from './html.ts';
 import { HEX, PAIR, BADGE, burst, speedLines, letters, fitSize, figure, shot, stat, badge, chip, row, list, skipLink, bars, kicker,  steps, sfx,  pager, portrait } from 'toonish-ui/markup';
 import { SERVICE_ICONS } from './illustrations/service-icons.ts';
-import { overview, toolSquares, gateway, weekly, certificate, machines, targets, warehouse, searchScore } from './illustrations/system.ts';
+import { toolSquares, gateway, weekly, certificate, machines, targets, warehouse, searchScore } from './illustrations/system.ts';
 import { thumb } from './illustrations/thumbs.ts';
 import { hybridDiagram, hybridDiagramTall } from './illustrations/hybrid.ts';
 import { legalPages, legalUpdated } from './legal.ts';
@@ -98,103 +98,142 @@ const hiring = 'Hiring for AI automation or agent work?';
 /** One part of the lab on the home page: what it is, the figure that matters, a picture, and the study behind it. */
 export interface Part {
   icon: keyof typeof SERVICE_ICONS;
-  layer: string;
+  /** The stage of the flow this part belongs to: a key of `STAGES`. */
+  stage: 'agents' | 'gate' | 'servers' | 'back';
   name: string;
   value: string;
   label: string;
+  /** The figure's few words on the board at the top of the page. */
+  short: string;
   study: string;
   /** Spans both columns from `lg`, with the picture beside the words. */
   wide?: boolean;
   visual: () => string;
 }
 
-const screen = (file: string, w: number, h: number, alt: string, caption: string, cls = '') =>
-  `<figure class="m-0 ${cls}"><img class="system-screen" src="/home/${file}" width="${w}" height="${h}" alt="${esc(alt)}"><figcaption class="system-note">${esc(caption)}</figcaption></figure>`;
-
 /** One real search of the lab and its top passage, drawn. The text is from a public runbook, read on 2026-12-23. */
 const asked = () =>
   `<figure class="system-ask"><p class="system-q">What happens to Vault during an upgrade?</p><blockquote class="system-a">A Vault upgrade restarts the service, which seals it. The playbook upgrades the package, then waits for the KMS auto-unseal …</blockquote><figcaption class="system-note">A drawing of a real search and its top passage, Dec 23, cut for length.</figcaption></figure>`;
 
+/** The parts, in the order a change meets them. The first part of each stage always shows; the rest open on request, and start open on a wide screen. */
 export const PARTS: Part[] = [
-  { icon: 'agents', layer: 'Agents work', name: 'Agents work through typed tools', value: '8 of 39', label: 'lab tools could change something on Dec 22, and every call is logged', study: 'lab-mcp-audited-tools', wide: true,
+  { icon: 'agents', stage: 'agents', name: 'Agents work through typed tools', value: '8 of 39', label: 'lab tools could change something on Dec 22, and every call is logged', short: 'tools can change', study: 'lab-mcp-audited-tools',
     visual: toolSquares },
-  { icon: 'delivery', layer: 'Nothing slips through', name: 'Review and merge gate', value: MERGED_PRS, label: 'pull requests merged through the gate by Nov 13. The bars are merges a week across all my repos.', study: 'agent-merge-gate', visual: weekly },
-  { icon: 'iac', layer: 'It runs on', name: 'Three servers, built from code', value: 'Same day', label: 'the main services were back after a fire', study: 'rack-loss-recovery', visual: machines },
-  { icon: 'ai', layer: 'Agents work', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', study: 'thalamus-model-gateway', visual: gateway },
-  { icon: 'secrets', layer: 'Nothing slips through', name: 'No standing deploy keys', value: '30 min', label: 'is the life of a deploy certificate', study: 'lab-runner-keyless-and-short-lived', visual: certificate },
-  { icon: 'monitoring', layer: 'It is watched', name: 'Metrics, logs and alerts', value: '46 of 47', label: 'targets up, with 41 alert rules, read Dec 22', study: 'observability-stack', visual: targets },
-  { icon: 'data', layer: 'It is measured', name: 'A data warehouse', value: '673,900', label: 'log rows from 19 hosts, back to Dec 16, read Dec 23', study: 'log-warehouse-kafka-clickhouse', visual: warehouse },
-  { icon: 'tools', layer: 'It is measured', name: 'Search, scored before changing it', value: '40 → 70%', label: 'right answer in the top 5, on 20 held-back questions', study: 'recall-search-before-and-after', wide: true, visual: () => asked() + searchScore() },
+  { icon: 'ai', stage: 'agents', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', short: 'model cap a month', study: 'thalamus-model-gateway', visual: gateway },
+  { icon: 'delivery', stage: 'gate', name: 'Review and merge gate', value: MERGED_PRS, label: 'pull requests merged through the gate by Nov 13. The bars are merges a week across all my repos.', short: 'PRs merged', study: 'agent-merge-gate', visual: weekly },
+  { icon: 'secrets', stage: 'gate', name: 'No standing deploy keys', value: '30 min', label: 'is the life of a deploy certificate', short: 'deploy cert life', study: 'lab-runner-keyless-and-short-lived', visual: certificate },
+  { icon: 'iac', stage: 'servers', name: 'Three servers, built from code', value: 'Same day', label: 'the main services were back after a fire', short: 'back after a fire', study: 'rack-loss-recovery', wide: true, visual: machines },
+  { icon: 'monitoring', stage: 'back', name: 'Metrics, logs and alerts', value: '46 of 47', label: 'targets up, with 41 alert rules, read Dec 22', short: 'targets up', study: 'observability-stack', visual: targets },
+  { icon: 'data', stage: 'back', name: 'A data warehouse', value: '673,900', label: 'log rows from 19 hosts, back to Dec 16, read Dec 23', short: 'log rows', study: 'log-warehouse-kafka-clickhouse', visual: warehouse },
+  { icon: 'tools', stage: 'back', name: 'Search, scored before changing it', value: '40 → 70%', label: 'right answer in the top 5, on 20 held-back questions', short: 'search, top 5', study: 'recall-search-before-and-after', wide: true, visual: () => asked() + searchScore() },
 ];
 
-/** The strongest parts come first and always show. The rest open on request, and start open on a wide screen. */
-const SHOWN = 3;
+/** The stages of the flow, in order: I ask, agents work, the gate checks, the servers run it, and the result comes back. The board draws them on one screen, and the page then walks them. */
+export const STAGES: { id: 'me' | Part['stage']; name: string; does: string; icon: keyof typeof SERVICE_ICONS; accent: Accent }[] = [
+  { id: 'me', name: 'Me', does: 'I ask from my phone', icon: 'work', accent: 'yellow' },
+  { id: 'agents', name: 'Agents', does: 'do the work', icon: 'agents', accent: 'blue' },
+  { id: 'gate', name: 'Gate', does: 'checks every change', icon: 'delivery', accent: 'red' },
+  { id: 'servers', name: 'Servers', does: 'run it', icon: 'iac', accent: 'violet' },
+  { id: 'back', name: 'Back to me', does: 'metrics, logs and alerts report', icon: 'monitoring', accent: 'yellow' },
+];
 
 /** The comic word on a part's card. */
 const PART_SFX: Record<string, [string, 'red' | 'blue' | 'yellow']> = { 'Review and merge gate': ['MERGE!', 'red'], 'Three servers, built from code': ['SHIP!', 'blue'], 'Metrics, logs and alerts': ['FIXED!', 'yellow'] };
 
-const partCard = (p: Part, i: number) => {
+const partsOf = (stage: string) => PARTS.filter((p) => p.stage === stage);
+
+/** The whole lab on one screen: every stage with its figures, each a link to that stage further down the page. */
+const board = () => `
+      <nav class="lab-board" aria-label="The whole lab, stage by stage">
+        <ol class="lab-flow" role="list">${STAGES.map((s) => `
+          <li class="lab-flow-${s.id}"><a class="lab-stage" href="#${s.id}" style="--lab-accent:${HEX[s.accent]}">
+            <span class="lab-stage-id"><span class="lab-stage-icon">${SERVICE_ICONS[s.icon]}</span><span class="lab-stage-name">${esc(s.name)}</span></span>
+            <span class="lab-stage-does">${esc(s.does)}</span>
+            ${s.id === 'me' ? '' : `<span class="lab-figs">${partsOf(s.id).map((p) => `<span class="lab-fig"><b>${esc(p.value)}</b> <span>${esc(p.short)}</span></span>`).join('')}</span>`}
+          </a></li>`).join('')}
+        </ol>
+        <p class="system-note m-0 mt-s4">Pick a stage for the dated figure, a picture and the write-up.</p>
+      </nav>`;
+
+/** The plate that opens a stage: its icon, its name in the display type, and what it does. */
+const plate = (id: string) => {
+  const s = STAGES.find((x) => x.id === id)!;
+  return `<div class="lab-plate"><span class="lab-plate-icon">${SERVICE_ICONS[s.icon]}</span><div class="min-w-0"><h3 class="m-0 leading-none">${letters(s.name, s.accent, { cls: 'lab-plate-name' })}</h3><p class="m-0 mt-s1 font-mono text-footnote font-bold">${esc(s.does)}</p></div></div>`;
+};
+
+/** The arrow from one stage to the next. */
+const NEXT = '<div class="lab-next" aria-hidden="true"></div>';
+
+const partBody = (p: Part, study: CaseStudy) =>
+  `${p.visual()}<a class="toon-link mt-s3 inline-flex min-h-[44px] items-center" href="/work/${study.slug}.html">Read how<span class="sr-only">: ${esc(study.title)}</span></a>`;
+
+/** A part's card. The first of a stage shows whole. A later one is a disclosure whose closed row still says the name and the figure. */
+const partCard = (p: Part, accent: Accent, lead: boolean) => {
   const study = bySlug(p.study);
-  const accent = (['blue', 'red', 'yellow', 'violet'] as const)[i % 4]!;
   const fx = PART_SFX[p.name];
+  const head = `<span class="system-icon">${SERVICE_ICONS[p.icon]}</span><h4 class="lab-part-name">${esc(p.name)}</h4><span class="system-value">${esc(p.value)}</span><span class="lab-part-label">${esc(p.label)}</span>`;
   return `
-      <div class="toon-scroll-rise min-w-0 ${p.wide ? 'lg:col-span-2' : ''}" data-toon-scroll="seen">
-      <article class="toon-card relative flex h-full flex-col gap-s4 md:p-s8 ${p.wide ? 'lg:grid lg:grid-cols-2 lg:items-center lg:gap-s8' : ''}" data-home="part" style="--toon-shadow:${HEX[accent]}">
-        ${fx ? sfx(fx[0], fx[1], { size: 'sm', cls: 'absolute -top-s4 right-s4 z-10' }) : ''}
-        <div class="min-w-0">
-          <p class="m-0 font-mono text-footnote font-bold">${esc(p.layer)}</p>
-          <div class="mt-s2 flex items-center gap-s3"><span class="system-icon">${SERVICE_ICONS[p.icon]}</span><h3 class="m-0 text-title2 font-bold leading-snug">${esc(p.name)}</h3></div>
-          <p class="system-value">${esc(p.value)}</p>
-          <p class="m-0 text-title3">${esc(p.label)}</p>
-          <a class="toon-link mt-s3 inline-flex min-h-[44px] items-center" href="/work/${study.slug}.html">Read how<span class="sr-only">: ${esc(study.title)}</span></a>
-        </div>
-        <div class="mt-auto min-w-0 lg:mt-0">${p.visual()}</div>
-      </article>
+        <div class="toon-scroll-rise min-w-0 ${p.wide ? 'lg:col-span-2' : ''}" data-toon-scroll="seen">
+        <article class="toon-card lab-part relative h-full ${p.wide ? 'lab-part-wide' : ''}" data-home="part" style="--toon-shadow:${HEX[accent]}">
+          ${fx ? sfx(fx[0], fx[1], { size: 'sm', cls: 'absolute -top-s4 right-s4 z-10' }) : ''}
+          ${lead
+            ? `<div class="lab-part-head">${head}</div><div class="lab-part-body">${partBody(p, study)}</div>`
+            : `<details class="lab-part-more" data-open-wide><summary class="lab-part-head">${head}<span class="lab-part-chev" aria-hidden="true"></span></summary><div class="lab-part-body">${partBody(p, study)}</div></details>`}
+        </article>
+        </div>`;
+};
+
+const stage = (id: Part['stage']) => {
+  const s = STAGES.find((x) => x.id === id)!;
+  return `
+      ${NEXT}
+      <div id="${id}" class="lab-station scroll-mt-8">
+        ${plate(id)}
+        <div class="mt-s6 grid gap-s6 lg:grid-cols-2 lg:gap-s8">${partsOf(id).map((p, i) => partCard(p, s.accent, i === 0)).join('')}</div>
       </div>`;
 };
 
 export function landingPage(): Page {
   const body = `
-    <section class="pt-s4 sm:pt-s8" aria-label="Introduction">
+    <section class="pt-s2 sm:pt-s6" aria-label="Introduction">
       <h1 class="sr-only">This is what I built. ${esc(site.name)}. ${esc(site.role)}</h1>
-      <div class="system-hero">
-        <div class="system-hero-head min-w-0">
+      <div class="lab-hero">
+        <div class="min-w-0">
           <p class="m-0"><span class="toon-caption text-title3">${esc(site.name)}</span></p>
-          <p class="mb-0 mt-s3 text-title2 font-bold">${esc(site.role)}</p>
-          <div class="relative z-0 mt-s4 grid gap-s2 text-[19vw] leading-[.92] sm:text-[min(12vw,7.5rem)]" aria-hidden="true">
-            <div>${letters('This is', 'blue', { live: true })}</div>
-            <div>${letters('what I', 'yellow', { live: true })}</div>
-            <div class="relative w-fit">${burst('red', 'toon-burst-hero')}${letters('built.', 'yellow', { live: true, cls: 'relative' })}</div>
-          </div>
+          <p class="mb-0 mt-s2 text-title2 font-bold">${esc(site.role)}</p>
         </div>
-        <figure class="system-hero-shot m-0 min-w-0">
-          <img class="system-screen" src="/home/dashboard.webp" width="720" height="421" alt="The lab dashboard on a phone, filled with demo data: three items wait on you, and the first is to approve a run for a failover drill">
-          <figcaption class="system-note">My lab dashboard, demo data. <a class="toon-link inline-flex min-h-[44px] items-center" href="/work/${bySlug('phone-dashboard-answer-first').slug}.html">Read how<span class="sr-only">: the phone dashboard</span></a></figcaption>
-        </figure>
-        <div class="system-hero-more min-w-0">
-          <p class="relative z-10 m-0 max-w-[40ch] text-title3">${esc(site.intro)}</p>
-          <div class="mt-s6 flex flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6">
-            <a class="toon-btn w-full text-center sm:w-auto" href="#system">Show me</a>
-            <a class="toon-link inline-flex min-h-[44px] items-center" href="${site.org}">Browse the repos</a>
-          </div>
+        <div class="lab-hero-title relative z-0" aria-hidden="true">
+          <div>${letters('This is what', 'blue', { live: true })}</div>
+          <div class="relative w-fit">${burst('red', 'toon-burst-hero')}${letters('I built.', 'yellow', { live: true, cls: 'relative' })}</div>
         </div>
-        <figure class="system-hero-face toon-tilt-r relative m-0 w-[240px] max-w-full justify-self-center pb-s3 md:w-full md:max-w-[260px]">
-          ${portrait({ src: '/pedro-cutout.webp', alt: 'Pedro Delgadillo, in a black blazer and black t-shirt, on a light grey studio backdrop', width: 640, height: 768, backdrop: 'paper', accent: 'red' }).replace('decoding="async" loading="lazy"', 'fetchpriority="high"')}
-          <figcaption class="toon-caption absolute -bottom-s1 left-s3">I build it and run it</figcaption>
-        </figure>
       </div>
+      ${board()}
     </section>
 
     <section id="system" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="system-h">
       ${kicker('01', 'The lab')}
-      ${lettered('system-h', 'All of it', 'yellow', 'mb-s4 mt-s4 max-w-md')}
-      <p class="mb-s8 mt-0 max-w-[52ch] text-title3">A home platform run like a small company’s. Each part links to the write-up behind it.</p>
-      <div class="toon-card system-overview mb-s8 md:p-s8" style="--toon-shadow:${HEX.yellow}">${overview()}</div>
-      <div class="grid gap-s8 lg:grid-cols-2">${PARTS.slice(0, SHOWN).map(partCard).join('')}</div>
-      <details class="system-more mt-s8" data-open-wide>
-        <summary class="toon-btn toon-btn-yellow"><span class="system-more-closed">Show the whole lab</span><span class="system-more-open">Show less of the lab</span><span class="sr-only">: ${PARTS.length - SHOWN} more parts</span></summary>
-        <div class="mt-s8 grid gap-s8 lg:grid-cols-2">${PARTS.slice(SHOWN).map((p, i) => partCard(p, i + SHOWN)).join('')}</div>
-      </details>
+      ${lettered('system-h', 'All of it', 'yellow', 'mb-s3 mt-s4 max-w-md')}
+      <p class="mb-s8 mt-0 max-w-[52ch] text-title3">One change, from my phone to the servers and back. Each part links to the write-up behind it.</p>
+
+      <div id="me" class="lab-station scroll-mt-8">
+        ${plate('me')}
+        <div class="lab-me mt-s6">
+          <figure class="lab-me-face relative m-0">
+            ${portrait({ src: '/pedro-cutout.webp', alt: 'Pedro Delgadillo, in a black blazer and black t-shirt, on a light grey studio backdrop', width: 640, height: 768, backdrop: 'paper', accent: 'red' })}
+            <figcaption class="toon-caption lab-me-cap">I build it and run it</figcaption>
+          </figure>
+          <p class="lab-me-text m-0 min-w-0">${esc(site.intro)}</p>
+          <div class="lab-me-act flex min-w-0 flex-col gap-s3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6">
+            <a class="toon-btn w-full text-center sm:w-auto" href="${site.linkedin}">Message me on LinkedIn</a>
+            <a class="toon-link inline-flex min-h-[44px] items-center self-start" href="${site.org}">Browse the repos</a>
+          </div>
+          <figure class="lab-me-shot m-0 min-w-0">
+            <img class="system-screen" src="/home/dashboard.webp" width="720" height="421" alt="The lab dashboard on a phone, filled with demo data: three items wait on you, and the first is to approve a run for a failover drill">
+            <figcaption class="system-note">My lab dashboard, demo data. <a class="toon-link inline-flex min-h-[44px] items-center" href="/work/${bySlug('phone-dashboard-answer-first').slug}.html">Read how<span class="sr-only">: the phone dashboard</span></a></figcaption>
+          </figure>
+        </div>
+      </div>
+${(['agents', 'gate', 'servers', 'back'] as const).map(stage).join('')}
     </section>
 
     <section id="roles" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="roles-h">

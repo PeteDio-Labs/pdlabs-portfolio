@@ -1,7 +1,7 @@
 import { test, expect } from 'bun:test';
 import { esc } from './html.ts';
 import { ROLES } from './roles.ts';
-import { LOST, PARTS, roleStudies, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
+import { LOST, PARTS, STAGES, roleStudies, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
 import { WEEKS } from './illustrations/system.ts';
 import { document as render } from './document.tsx';
 import { llmsTxt, robotsTxt, sitemapFiles, sitemapXml } from './seo.ts';
@@ -66,12 +66,26 @@ test('home shows every part of the lab, each with a picture and the study behind
   for (const p of PARTS) expect(html).toContain(`href="/work/${p.study}.html"`);
   for (const card of html.split('data-home="part"').slice(1)) expect(card.slice(0, card.indexOf('</article>'))).toMatch(/<svg class="system-draw"|<img class="system-screen"/);
   expect(html).toContain('href="/work.html"');
-  // The dashboard is the hero picture, and it links to its own study.
-  const hero = html.slice(0, html.indexOf('<section id="system"'));
-  expect(hero).toContain('src="/home/dashboard.webp"');
-  expect(hero).toContain('href="/work/phone-dashboard-answer-first.html"');
-  // Without script, every part is in the page and the later ones wait in a closed disclosure.
-  expect(html).toContain('<details class="system-more mt-s8" data-open-wide>');
+  // The dashboard is the first stage's picture, labelled as demo data, and it links to its own study.
+  const me = html.slice(html.indexOf('<div id="me"'), html.indexOf('<div id="agents"'));
+  expect(me).toContain('src="/home/dashboard.webp"');
+  expect(me).toContain('My lab dashboard, demo data.');
+  expect(me).toContain('href="/work/phone-dashboard-answer-first.html"');
+  // Without script, every part is in the page: the first of each stage whole, and each later one in a closed disclosure whose row says its figure.
+  expect(html.match(/<details class="lab-part-more" data-open-wide><summary class="lab-part-head">/g)?.length).toBe(PARTS.length - 4);
+});
+
+test('the board at the top of the home page shows every stage and every figure before the first section', () => {
+  const html = home();
+  const top = html.slice(0, html.indexOf('<section id="system"'));
+  expect([...top.matchAll(/<a class="lab-stage" href="#([a-z]+)"/g)].map((m) => m[1])).toEqual(STAGES.map((s) => s.id));
+  // Each stage link lands on that stage further down, in the same order.
+  const at = STAGES.map((s) => html.indexOf(`<div id="${s.id}" class="lab-station`));
+  expect(at.every((n) => n > 0)).toBe(true);
+  expect([...at].sort((a, b) => a - b)).toEqual(at);
+  // The board repeats each part's figure exactly, so it cannot drift from the card that carries the date and the study.
+  expect([...top.matchAll(/<span class="lab-fig"><b>([^<]*)<\/b>/g)].map((m) => m[1])).toEqual(PARTS.map((p) => esc(p.value)));
+  for (const s of STAGES.slice(1)) expect(PARTS.some((p) => p.stage === s.id)).toBe(true);
 });
 
 test('every figure on the home page is in the study it links to', () => {
@@ -137,10 +151,10 @@ test('the about page leads with who Pedro is, then the method and the review', (
   expect(panel).toContain(esc(site.background));
 });
 
-test('the home page keeps one primary button in the hero and a text link for the repos', () => {
-  const hero = home().slice(0, home().indexOf('id="system"'));
+test('the home page keeps one primary button in the first stage and a text link for the repos', () => {
+  const hero = home().slice(0, home().indexOf('<div id="agents"'));
   expect(hero.match(/class="toon-btn /g)?.length).toBe(1);
-  expect(hero).toContain(`<a class="toon-link inline-flex min-h-[44px] items-center" href="${site.org}">Browse the repos</a>`);
+  expect(hero).toContain(`<a class="toon-link inline-flex min-h-[44px] items-center self-start" href="${site.org}">Browse the repos</a>`);
 });
 
 test('the home page fails the build when a study it links is missing', () => {
