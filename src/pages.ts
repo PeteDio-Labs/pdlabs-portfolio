@@ -116,18 +116,19 @@ const asked = () =>
   `<figure class="system-ask"><p class="system-q">What happens to Vault during an upgrade?</p><blockquote class="system-a">A Vault upgrade restarts the service, which seals it. The playbook upgrades the package, then waits for the KMS auto-unseal …</blockquote><figcaption class="system-note">A drawing of a real search and its top passage, Dec 23, cut for length.</figcaption></figure>`;
 
 export const PARTS: Part[] = [
-  { icon: 'work', layer: 'You ask', name: 'A dashboard on my phone', value: '1 screen', label: 'that shows what is waiting on me', study: 'phone-dashboard-answer-first', wide: true,
-    visual: () => screen('dashboard.webp', 720, 739, 'The lab dashboard on a phone, filled with demo data: three items wait on you, and the first is to approve a run for a failover drill', 'Real screen, demo data', 'mx-auto max-w-[360px]') },
   { icon: 'agents', layer: 'Agents work', name: 'Agents work through typed tools', value: '8 of 39', label: 'lab tools could change something on Dec 22, and every call is logged', study: 'lab-mcp-audited-tools', wide: true,
     visual: toolSquares },
-  { icon: 'ai', layer: 'Agents work', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', study: 'thalamus-model-gateway', visual: gateway },
   { icon: 'delivery', layer: 'Nothing slips through', name: 'Review and merge gate', value: MERGED_PRS, label: 'pull requests merged through the gate by Nov 13. The bars are merges a week across all my repos.', study: 'agent-merge-gate', visual: weekly },
-  { icon: 'secrets', layer: 'Nothing slips through', name: 'No standing deploy keys', value: '30 min', label: 'is the life of a deploy certificate', study: 'lab-runner-keyless-and-short-lived', visual: certificate },
   { icon: 'iac', layer: 'It runs on', name: 'Three servers, built from code', value: 'Same day', label: 'the main services were back after a fire', study: 'rack-loss-recovery', visual: machines },
+  { icon: 'ai', layer: 'Agents work', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', study: 'thalamus-model-gateway', visual: gateway },
+  { icon: 'secrets', layer: 'Nothing slips through', name: 'No standing deploy keys', value: '30 min', label: 'is the life of a deploy certificate', study: 'lab-runner-keyless-and-short-lived', visual: certificate },
   { icon: 'monitoring', layer: 'It is watched', name: 'Metrics, logs and alerts', value: '46 of 47', label: 'targets up, with 41 alert rules, read Dec 22', study: 'observability-stack', visual: targets },
   { icon: 'data', layer: 'It is measured', name: 'A data warehouse', value: '101,417', label: 'log rows from 19 hosts, read Dec 23', study: 'log-warehouse-kafka-clickhouse', visual: warehouse },
   { icon: 'tools', layer: 'It is measured', name: 'Search, scored before changing it', value: '40 → 70%', label: 'right answer in the top 5, on 20 held-back questions', study: 'recall-search-before-and-after', wide: true, visual: () => asked() + searchScore() },
 ];
+
+/** The strongest parts come first and always show. The rest open on request, and start open on a wide screen. */
+const SHOWN = 3;
 
 /** The comic word on a part's card. */
 const PART_SFX: Record<string, [string, 'red' | 'blue' | 'yellow']> = { 'Review and merge gate': ['MERGE!', 'red'], 'Three servers, built from code': ['SHIP!', 'blue'], 'Metrics, logs and alerts': ['FIXED!', 'yellow'] };
@@ -156,8 +157,8 @@ export function landingPage(): Page {
   const body = `
     <section class="pt-s4 sm:pt-s8" aria-label="Introduction">
       <h1 class="sr-only">This is what I built. ${esc(site.name)}. ${esc(site.role)}</h1>
-      <div class="grid items-center gap-s8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-16">
-        <div class="min-w-0">
+      <div class="system-hero">
+        <div class="system-hero-head min-w-0">
           <p class="m-0"><span class="toon-caption text-title3">${esc(site.name)}</span></p>
           <p class="mb-0 mt-s3 text-title2 font-bold">${esc(site.role)}</p>
           <div class="relative z-0 mt-s4 grid gap-s2 text-[19vw] leading-[.92] sm:text-[min(12vw,7.5rem)]" aria-hidden="true">
@@ -165,13 +166,19 @@ export function landingPage(): Page {
             <div>${letters('what I', 'yellow', { live: true })}</div>
             <div class="relative w-fit">${burst('red', 'toon-burst-hero')}${letters('built.', 'yellow', { live: true, cls: 'relative' })}</div>
           </div>
-          <p class="relative z-10 mt-12 max-w-[40ch] text-title3 md:mt-16">${esc(site.intro)}</p>
+        </div>
+        <figure class="system-hero-shot m-0 min-w-0">
+          <img class="system-screen" src="/home/dashboard.webp" width="720" height="421" alt="The lab dashboard on a phone, filled with demo data: three items wait on you, and the first is to approve a run for a failover drill">
+          <figcaption class="system-note">My lab dashboard, demo data. <a class="toon-link inline-flex min-h-[44px] items-center" href="/work/${bySlug('phone-dashboard-answer-first').slug}.html">Read how<span class="sr-only">: the phone dashboard</span></a></figcaption>
+        </figure>
+        <div class="system-hero-more min-w-0">
+          <p class="relative z-10 m-0 max-w-[40ch] text-title3">${esc(site.intro)}</p>
           <div class="mt-s6 flex flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6">
             <a class="toon-btn w-full text-center sm:w-auto" href="#system">Show me</a>
             <a class="toon-link inline-flex min-h-[44px] items-center" href="${site.org}">Browse the repos</a>
           </div>
         </div>
-        <figure class="toon-tilt-r relative m-0 w-[240px] max-w-full justify-self-center pb-s3 md:w-full md:max-w-[340px]">
+        <figure class="system-hero-face toon-tilt-r relative m-0 w-[240px] max-w-full justify-self-center pb-s3 md:w-full md:max-w-[260px]">
           ${portrait({ src: '/pedro-cutout.webp', alt: 'Pedro Delgadillo, in a black blazer and black t-shirt, on a light grey studio backdrop', width: 640, height: 768, backdrop: 'paper', accent: 'red' })}
           <figcaption class="toon-caption absolute -bottom-s1 left-s3">I build it and run it</figcaption>
         </figure>
@@ -183,7 +190,11 @@ export function landingPage(): Page {
       ${lettered('system-h', 'All of it', 'yellow', 'mb-s4 mt-s4 max-w-md')}
       <p class="mb-s8 mt-0 max-w-[52ch] text-title3">A home platform run like a small company’s. Each part links to the write-up behind it.</p>
       <div class="toon-card mx-auto mb-s8 max-w-[760px] md:p-s8" style="--toon-shadow:${HEX.yellow}">${overview()}</div>
-      <div class="grid gap-s8 lg:grid-cols-2">${PARTS.map(partCard).join('')}</div>
+      <div class="grid gap-s8 lg:grid-cols-2">${PARTS.slice(0, SHOWN).map(partCard).join('')}</div>
+      <details class="system-more mt-s8" data-open-wide>
+        <summary class="toon-btn toon-btn-yellow">Show the whole lab<span class="sr-only">: ${PARTS.length - SHOWN} more parts</span></summary>
+        <div class="mt-s8 grid gap-s8 lg:grid-cols-2">${PARTS.slice(SHOWN).map((p, i) => partCard(p, i + SHOWN)).join('')}</div>
+      </details>
     </section>
 
     <section id="roles" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="roles-h">

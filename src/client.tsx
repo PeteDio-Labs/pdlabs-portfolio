@@ -54,6 +54,11 @@ function startKit(el: HTMLElement) {
   initToonish(scoped);
 }
 
+/** A wide screen has room for everything, so a disclosure marked for it starts open there. */
+function openWide(el: ParentNode) {
+  if (matchMedia('(min-width: 1024px)').matches) el.querySelectorAll<HTMLDetailsElement>('details[data-open-wide]').forEach((d) => { d.open = true; });
+}
+
 /** The 404 card: show one of its lines at random, and let the button step to the next one. */
 function startLost(el: HTMLElement) {
   const lines = [...el.querySelectorAll<HTMLElement>('[data-lost-line]')];
@@ -185,6 +190,7 @@ function Root() {
     const t = applyHead(p);
     el.classList.add('route-in');
     startKit(el);
+    openWide(el);
     if (p.kind === 'lost') startLost(el);
     const w = window as any;
     const hash = w.__hash as string | undefined;
@@ -206,4 +212,5 @@ if (!root) throw new Error('the page has no #root');
 const initial = resolve(location.pathname);
 hydrate(<Root />, root);
 initToonish(document);
+openWide(root);
 if (initial.kind === 'lost') startLost(root);

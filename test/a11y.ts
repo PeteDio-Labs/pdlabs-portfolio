@@ -31,6 +31,7 @@ try {
       const p = await ctx.newPage();
       await p.goto(server.url.origin + path, { waitUntil: 'load' });
       await p.addScriptTag({ url: '/__axe.js' });
+      await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
       const r = await p.evaluate(() => (window as any).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
       runs++; rules += r.passes.length;
       for (const v of r.violations) fail.push(`${path} @${w}: ${v.id} (${v.nodes.length}): ${v.help}; first ${v.nodes[0].target.join(' ')}: ${v.nodes[0].any[0]?.message ?? v.nodes[0].failureSummary ?? ''}`.slice(0, 400));
@@ -101,6 +102,7 @@ try {
   for (const path of pages) {
     const p = await ctx.newPage();
     await p.goto(server.url.origin + path, { waitUntil: 'load' });
+    await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
     const sw = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (sw > 0) fail.push(`${path} @320: scrolls sideways by ${sw}px`);
     // The page wrapper clips sideways overflow, so a cut-off block adds no scroll width and the line above cannot see it.
