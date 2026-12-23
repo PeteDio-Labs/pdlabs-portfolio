@@ -4,17 +4,18 @@
   "sources": [
     "thalamus repository, origin/main at f83dc5c, read 2026-12-22 (src/llm/runtime.ts, gateway.ts, batch.ts, queue.ts, README.md)",
     "GitHub search, repo thalamus: 'is:pr is:merged' returned 22, 'is:pr is:open' returned 0, read 2026-12-22 UTC",
-    "petedio-iac origin/main: ansible/playbooks/configure-pete-bot.yml (cap 50) and docs/runbooks/api-spend-cap.md (cap 0), read 2026-12-22",
+    "petedio-iac origin/main: ansible/playbooks/configure-pete-bot.yml (cap 50) and docs/runbooks/api-spend-cap.md (cap 0 before petedio-iac#1043, cap 50 after it merged 2026-12-22T18:13:42Z), read 2026-12-22",
     "Lab host session answer b-proofbank-1-c: gateway metrics and Prometheus, read 2026-12-22 16:20 UTC",
-    "Hippocampus journal entry b-proofbank-1-c, 2026-12-22 16:22 UTC: the entry is cut off before the cap metric, so no live cap value was read"
+    "Gateway metrics read on the gateway host by a host session, 2026-12-22 16:57 UTC (Hippocampus journal entry b-gaps-1-g2a)",
+    "Gateway journal caller counts, read 2026-12-22 16:57 UTC (journal entry b-gaps-1-g2b)"
   ],
   "title": "Routing every model call through one gateway with a spend cap",
   "tag": "Platform",
   "accent": "red",
-  "summary": "One service routes, queues, prices and records the Lab's model calls, and refuses hosted calls past a monthly cap. Most of that is proven in code. Live volume is thin, and two documents disagree on the cap.",
+  "summary": "One service routes, queues, prices and records the Lab's model calls, and refuses hosted calls past a monthly cap. The running service reports a $50 cap. Refused calls are not counted yet.",
   "stat": {
-    "value": "22",
-    "label": "merged pull requests in the gateway repository, read on 2026-12-22 with the query 'is:pr is:merged'"
+    "value": "$50",
+    "label": "monthly cap on hosted model spend, read from the running gateway's own metric on 2026-12-22 at 16:57 UTC; spend that month was about $0.0000057"
   },
   "sections": [
     {
@@ -77,7 +78,9 @@
       "heading": "Result",
       "paragraphs": [
         "The repository has 22 merged pull requests and none open (GitHub search, read 2026-12-22).",
-        "The gateway's Prometheus history held 11 distinct caller names (read 2026-12-22 16:20 UTC). Calls in that window: about 220 to 290 in about 15 hours, because Prometheus holds only about 15 hours of samples for this service. The counters live in memory and reset at each start, so I cannot give a total to date.",
+        "On 2026-12-22 at 16:57 UTC I read the running gateway's own metrics. The monthly cap read 50 and hosted spend for the month read 0.0000057 dollars, including money held for running batches. The unit's environment file holds the same 50. The code restores the month's spend from Loki at start, so a restart should not reset the cap's count. I did not read the start log to confirm it ran.",
+        "The gateway's journal held 654 audit lines from 13 distinct callers between 2026-12-06 and 2026-12-22, about 16 days (read 2026-12-22 16:57 UTC). Four callers belong to the pete-bot service: weekly-report with 244 lines, codex-review with 126, kuma-triage with 18 and desk-review with 5. I split them by reading the Reflex README and source, not by token. The codex-review lines are reported by the merge desk inside Reflex, although the Codex run is on another host. So my resume's four pete-bot callers holds.",
+        "The gateway's Prometheus history held 11 distinct caller names (read 2026-12-22 16:20 UTC). Calls in that window: about 220 to 290 in about 15 hours, because Prometheus holds only about 15 hours of samples for this service. Those counters reset at each start, so they give no total to date.",
         "In the same window, about 172 of 289 calls, or 59.8 percent, went to the local model. All the calls that completed went local: 171.6 local and 0 hosted. About 116 calls errored under the provider label codex, from the Codex review caller, so they did not complete. That label is not one of the three hosted Haiku, Sonnet and Opus lanes. Hosted Haiku served 0 calls.",
         "I read no count of refused calls, so I cannot say how many calls the cap refused. A unit test in the repository covers the refusal path (budget_blocked), and I did not run it live."
       ],
@@ -93,6 +96,26 @@
             "Merged pull requests",
             "22",
             "GitHub search 'is:pr is:merged', 2026-12-22"
+          ],
+          [
+            "Monthly cap, running service",
+            "$50",
+            "Gateway metric, 2026-12-22 16:57 UTC"
+          ],
+          [
+            "Hosted spend this month",
+            "about $0.0000057",
+            "Same metric, same read"
+          ],
+          [
+            "Distinct callers in the journal",
+            "13, over about 16 days",
+            "Gateway journal, 654 audit lines, 2026-12-22 16:57 UTC"
+          ],
+          [
+            "Callers that belong to the pete-bot service",
+            "4 (weekly-report, codex-review, kuma-triage, desk-review)",
+            "Split by Reflex README and source, same date"
           ],
           [
             "Distinct callers in Prometheus",
@@ -120,11 +143,11 @@
     {
       "heading": "What went wrong",
       "paragraphs": [
-        "Two documents disagree on the cap. The spend-cap runbook in the infrastructure repository says the cap is $0, because I chose local Qwen only on 2026-11-07. It also says the Anthropic gateway is retired. That text predates this gateway, and the runbook still says it on origin/main.",
-        "The deploy playbook on origin/main sets the monthly cap variable to 50, with a comment that I set it on 2026-12-21 (CHG-0012). The service code defaults to 100 when nothing sets the variable. So the intended cap is $50, the runbook is stale, and $100 is only the fallback.",
-        "I did not read the live cap. The host answer was cut off before the cap metric, and I found no tool that reads it. The $50 is what the deploy file declares, not a reading from the running service.",
-        "My resume says four callers from the Discord bot. I could not confirm that. Prometheus shows 11 caller names across the Lab, and I did not split them by repository.",
-        "The log warehouse had no tables and the Kafka topic held no messages on 2026-12-22, so I cannot claim the call records land there yet."
+        "Two documents disagreed on the cap. The spend-cap runbook in the infrastructure repository said the cap was $0, because I chose local Qwen only on 2026-11-07. It also said the Anthropic gateway was retired. That text predated this gateway. petedio-iac#1043 corrected the runbook and merged on 2026-12-22 at 18:13 UTC.",
+        "The deploy playbook on origin/main sets the monthly cap variable to 50, with a comment that I set it on 2026-12-21 (CHG-0012). The service code defaults to 100 when nothing sets the variable. So the intended cap is $50, and $100 is only the fallback.",
+        "The deploy file and the running service now agree: the live cap is $50, so $100 in the code is only a fallback. I read the live value only after the first version of this study went out.",
+        "Prometheus shows 11 caller names and the journal shows 13, because the two cover different windows. Neither is a count of callers to date.",
+        "The log warehouse's model-call table held 0 rows on 2026-12-22 at about 17:48 UTC and 1 row at about 20:24 UTC. So one record has landed, and I cannot claim that every call does."
       ]
     },
     {

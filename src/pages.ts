@@ -167,6 +167,7 @@ export function landingPage(): Page {
       <div class="grid gap-s8 md:grid-cols-3 md:gap-s6">${ROLES.map((r) => `<div class="min-w-0">${roleCover(r, 'h3', roleHref(r))}</div>`).join('')}</div>
     </section>
 
+
     <section id="work" class="relative mt-16 scroll-mt-8 md:mt-24" aria-labelledby="work-h">
       ${sfx('SHIP!', 'blue', { size: 'lg', ghost: true, cls: 'absolute -top-[3.5rem] right-s2 text-[3.25rem] md:-top-[5.75rem] md:right-s6 md:text-[5rem]' })}
       ${kicker('01', 'The work', { link: { href: '/work.html', text: `All ${studies.length} case studies`, cls: 'hidden min-h-[44px] items-center sm:inline-flex' } })}

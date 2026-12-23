@@ -76,8 +76,8 @@
       "paragraphs": [
         "The alert log records the probe's own text, not the Discord message after the edit. None of the 39 down events shows a hint or a change line, so I cannot prove from a log that a real down alert carried them. The proof is the code, a deploy that succeeded and a gateway caller seen in stored history. I did not read the tests.",
         "The 15 suppressed duplicates come from the hub's repeat gate only. The code skips triage for a monitor that already has a hint, but nothing counts those skips, so I report no figure for them.",
-        "I did not read the running configuration, so I cannot say the Loki address is set on the host. The change line appears only when it is.",
-        "The README documents the model hint but not the change field. That gap is open, and I did not edit the README for this study."
+        "On 2026-12-22 at 16:57 UTC a host session checked the running Reflex service, by names only: the Loki address setting that the change reader uses is set, in the service's environment file and in the process environment. The separate setting for the lab tool that reads the change feed is not set in that service. So the setting the change line needs is present. I did not read a down alert that carried the line.",
+        "The README documented the model hint but not the change field when I read it. A pull request that adds that section, and that stores a flag and a line count for each down alert, reflex#286, was open when I wrote this. Until it merges and deploys, the alert log cannot show that a real alert carried either part."
       ]
     },
     {
@@ -101,7 +101,8 @@
     "GitHub search repo:PeteDio-Labs/reflex is:pr is:merged, 275 results, read 2026-12-22",
     "Lab alert tool list_posts: 239 lines, 39 down matched with kind filter, read 2026-12-22",
     "Host read of the alert event log, the hub repeat count and the gateway metrics, journal bus answers b-proofbank-1-c and b-proofbank-1-d, read 2026-12-22 about 16:20 UTC",
-    "Lab journal entry on reflex deploy run 51068196414 on main (ok=102, failed=0), read 2026-12-22"
+    "Lab journal entry on reflex deploy run 51068196414 on main (ok=102, failed=0), read 2026-12-22",
+    "Host session read of the running Reflex service, 2026-12-22 16:57 UTC (Hippocampus journal entry b-gaps-2-a)"
   ],
   "tracks": [
     "B"

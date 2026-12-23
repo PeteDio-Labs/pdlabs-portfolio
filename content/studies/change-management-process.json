@@ -4,7 +4,7 @@
   "title": "Change tickets, approval taps and rollback plans in a one-person lab",
   "tag": "Operations",
   "accent": "yellow",
-  "summary": "I run a lab where AI agents write most of the changes. I gave each change an ID, a written plan and a person's tap on every write. Then I counted what exists: 93 deployments that waited for an approval and then started, and one change plan with a rollback section.",
+  "summary": "I run a lab where AI agents write most of the changes. I gave each change an ID, a written plan and a person's tap on every write. Then I counted what exists: 93 deployments that waited for an approval and then started, and written rollback lines on 5 of 25 open changes.",
   "stat": {
     "value": "93",
     "label": "deployments that waited in the lab-write approval environment and then started (an approval is implied, the approver is not recorded in the API), of 107 raised, read from the GitHub deployments API on 2026-12-22 (first 2026-11-07, last 2026-12-22)"
@@ -22,7 +22,7 @@
       "paragraphs": [
         "The change ID, the event feed and the change report have their own study (\"Giving a lab's changes an ID, and a feed you can query\"). The write gates and the merge gate have two more (\"AI agents run my infrastructure, and every write is gated\" and \"A review-gated agent team with a merge gate\"). This study covers how a change request is written and approved, and how it is undone.",
         "A change request is a plan document in the tracker-desk repository's docs/plans directory, next to the registry file that holds the change ID. The log warehouse plan is the worked example. It has a goal, a scope table with what is in and what is out, a flow diagram, the decisions, a risk table with one control per risk, a numbered order of work, and a line that names the approval taps.",
-        "The registry file itself is small by design. It holds the ID, the title, the tracker items, open or closed, who had the idea, and the dates. The validator checks those fields and refuses a tracker item that sits on two open changes. It has no scope, risk or rollback field.",
+        "The registry file itself is small by design. It holds the ID, the title, the tracker items, open or closed, who had the idea, the dates and, since 2026-12-22, a rollback line. The validator refuses an open change without that line, and a tracker item that sits on two open changes. It has no scope or risk field.",
         "An approval tap is a GitHub environment named lab-write. A job that writes to the lab or to AWS waits on that environment, and only I can approve it. The gate and its plan check are covered in the write-gates study. My Discord bot carries up to five link buttons under a report, such as \"open the run\". The buttons open the GitHub page where I approve. They do not approve from Discord.",
         "The bot's source caps the list with a schema limit of five. A test sends six and expects a 400 refusal."
       ],
@@ -61,7 +61,7 @@
       "paragraphs": [
         "Approvals are the strongest number. On 2026-12-22 I listed every deployment in the lab-write environment of the infrastructure repository: 107 in total, the first on 2026-11-07 and the last on 2026-12-22. I then read each deployment's status history.",
         "93 of the 107 left the waiting state and started, which implies a reviewer approved them; the API does not name who. Deployments in other environments (2 in vault-admin) are not counted. Of those 93, 73 ended in success (43 still current and 30 later superseded by a newer success), 17 ended in failure and 3 in error. The other 14 never started: each shows only an error status or an error after waiting. That is a rejected, cancelled or expired request, and the API does not say which.",
-        "The rollback plan is the weakest number. I searched the 28 registry files in the tracker-desk repository for the word rollback on 2026-12-22, with grep -il, and found 0. The directory holds 2 plan documents. One, the log warehouse plan, has a risk and rollback section. The other, a finish plan for a set of media tickets, has an order but no risk or rollback section.",
+        "The rollback plan was the weakest number. I searched the 28 registry files in the tracker-desk repository for the word rollback on 2026-12-22, with grep -il, and found 0. The plan directory held 2 documents then. One, the log warehouse plan, has a risk and rollback section. The other, a finish plan for a set of media tickets, has an order but no risk or rollback section.",
         "Rollback guidance lives elsewhere. In the infrastructure repository, 10 of 54 files under docs/runbooks have a heading that names a rollback or an undo (git grep at commit 4891f0c, 2026-12-22). The Authentik runbook is one of them.",
         "One rollback drill passed. On 2026-12-07 at 9:40 to 9:45 PM ET, I started the lab copy of my identity provider from a backup taken after the cutover to AWS. I signed in with my password and second factor, then stopped it. The standby restored the newest backup (159 tables, 9 users). The sign-in name never moved. The cutover before it compared 5 row counts on both sides. The record is a comment on the tracker item, applied 2026-12-08.",
         "One rollback was used on live production. On 2026-11-18 a staging promotion to my portfolio site (pull request 102, merged at 20:59 UTC) put a clipped icon and an overlapping sound effect on the live site. I asked for a revert. Pull request 103 restored the tree of the commit that was live before, and the pull request records an empty diff against it. It merged 10 minutes 40 seconds after the promotion, by merge timestamps. The fix then went back through staging."
@@ -70,16 +70,16 @@
     {
       "heading": "What went wrong",
       "paragraphs": [
-        "A written rollback is not the norm in my change records. 0 of 28 registry files carry one, and only 1 of 2 plan documents does. A change request in my lab is a convention, not a form that refuses to save without a rollback field.",
-        "The vault note for the identity provider still said on 2026-12-22 that the rollback drill had not run. That note was last verified 2026-12-08. The drill's own record says it passed on 2026-12-07. The note is stale, and I did not edit it for this study.",
+        "Writing a rollback is still not the norm. The registry read at commit c6497056 on 2026-12-22 held 31 changes, 25 of them open. All 25 open changes carried a rollback field, but only 5 held a written plan. The other 20 held the line \"No rollback plan written yet\" and a tracker item. The 6 closed changes are exempt and carry none.",
+        "The vault note for the identity provider still said on 2026-12-22 that the rollback drill had not run, although the drill's own record says it passed on 2026-12-07. A later pull request, petedio-vault#255, corrected the note. It merged on 2026-12-22 at 18:27 UTC.",
         "The used rollback is a revert of a site promotion, not an infrastructure change. I have no used rollback of a Terraform or Ansible apply to report. The one-step deploy rollback (pull request 104) was merged on the same day, and its description says no live run proved it.",
-        "I cannot see who approved each deployment through the API. That the approver is me comes from the environment's rule in the repository's documentation, not from a read of its reviewer list. A tap proves a person approved a plan. It does not prove the person read it."
+        "The API does not name who approved each deployment. A host session read the lab-write environment's protection rules on 2026-12-22 at 16:57 UTC: its one required reviewer is my login, and the branch policy rule names no reviewers. So the reviewer list names only me, but I still cannot show which approval was which. A tap proves a person approved a plan. It does not prove the person read it."
       ]
     },
     {
       "heading": "Lesson",
       "paragraphs": [
-        "Count the approvals and the rollbacks you can show, then say how many you cannot. The next step is to make the registry validator require a rollback line, so a change without one fails the check. Until then, my own number is 1 of 28."
+        "Count the approvals and the rollbacks you can show, then say how many you cannot. A required field made the gap visible on every open change, but a field that accepts \"not written yet\" does not write the plan. The next step is to replace the 20 markers with real plans."
       ]
     }
   ],
@@ -100,7 +100,9 @@
     "the Authentik case study in the portfolio repository, for the 5 row counts",
     "the Discord bot's src/server/routes/post.ts and its post.test.ts at commit 1e6c8e2, read 2026-12-22 (five link buttons, six refused)",
     "portfolio repository pull requests 102, 103 and 104 via the GitHub REST API, read 2026-12-22",
-    "the vault's Authentik system note, verified 2026-12-08, read 2026-12-22"
+    "the vault's Authentik system note, verified 2026-12-08, read 2026-12-22, and petedio-vault#255 (merged 2026-12-22T18:27:54Z)",
+    "lab-write environment protection rules, read by a host session on 2026-12-22 at 16:57 UTC (Hippocampus journal entry b-gaps-2-a)",
+    "the tracker-desk repository at commit c6497056, changes/*.json and scripts/change.py validate (31 files, 25 open, 0 problems), read 2026-12-22 after the pull request that added the rollback field merged at 19:30 UTC"
   ],
   "tracks": [
     "C"
