@@ -28,7 +28,14 @@ export async function mountTour(host: HTMLElement, opts: TourOpts) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
   const cv = renderer.domElement; cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation'; cv.setAttribute('aria-hidden', 'true'); host.appendChild(cv);
   let dead = false; let ro: ResizeObserver | undefined;
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { dispose(); opts.onClose(); } };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') { dispose(); opts.onClose(); return; }
+    // Tab stays inside the open tour and wraps at both ends.
+    if (e.key !== 'Tab') return;
+    const all = [...host.querySelectorAll<HTMLElement>('button, a[href], [tabindex="0"]')]; const i = all.indexOf(document.activeElement as HTMLElement);
+    const edge = e.shiftKey ? i <= 0 : i === -1 || i === all.length - 1;
+    if (edge && all.length) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0]!.focus(); }
+  };
   document.addEventListener('keydown', onKey);
   const dispose = () => { document.removeEventListener('keydown', onKey); if (dead) return; dead = true; renderer.setAnimationLoop(null); ro?.disconnect(); renderer.dispose(); renderer.forceContextLoss(); host.replaceChildren(); };
   try {
