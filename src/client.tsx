@@ -54,11 +54,6 @@ function startKit(el: HTMLElement) {
   initToonish(scoped);
 }
 
-/** The 3D engine for /adventure is its own file, built only when the scene exists, so only that page asks for it. The viewer loads the engine when a reader presses Explore, so the file only has to register it. */
-function startAdventure(el: ParentNode, p: Page) {
-  if (p.path === '/adventure.html' && (el.querySelector('.toon-viewer3d') || el.querySelector('[data-room]'))) import(/* webpackIgnore: true */ String('/adventure.js')).then((m) => m.startRoom?.(el)).catch(() => {});
-}
-
 /** The 404 card: show one of its lines at random, and let the button step to the next one. */
 function startLost(el: HTMLElement) {
   const lines = [...el.querySelectorAll<HTMLElement>('[data-lost-line]')];
@@ -187,7 +182,6 @@ function Root() {
     const t = applyHead(p);
     el.classList.add('route-in');
     startKit(el);
-    startAdventure(el, p);
     if (p.kind === 'lost') startLost(el);
     const w = window as any;
     const hash = w.__hash as string | undefined;
@@ -210,4 +204,3 @@ const initial = resolve(location.pathname);
 hydrate(<Root />, root);
 initToonish(document);
 if (initial.kind === 'lost') startLost(root);
-startAdventure(document, initial);

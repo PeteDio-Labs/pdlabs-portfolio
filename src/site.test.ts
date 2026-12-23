@@ -1,7 +1,5 @@
 import { test, expect } from 'bun:test';
 import { esc } from './html.ts';
-import { adventurePage } from './adventure.ts';
-import { PARTS } from './adventure-data.ts';
 import { ROLES } from './roles.ts';
 import { LOST, roleStudies, LOST_LOOKS, SERVICES, aboutPage, bySlug, isResultHeading, kitMoved, landingPage, legalPage, notFoundPage, pageFor, personJsonLd, sectionIds, studyPage, workPage, type Page } from './pages.ts';
 import { document as render } from './document.tsx';
@@ -677,17 +675,6 @@ test('a study page prints its last-updated date in Eastern time, and only when t
   const html = studyPage({ ...s, updated: "2026-12-16T03:30:00.000Z" }).body;
   expect(html).toContain('Last updated <time datetime="2026-12-16T03:30:00.000Z">Dec 15, 2026</time>');
   expect(studyPage({ ...s, updated: undefined }).body).not.toContain('Last updated');
-});
-
-test('adventure: seven parts in text, each case study link goes to a study that exists, and no private detail', () => {
-  const html = adventurePage().body;
-  expect(PARTS.map((p) => p.id)).toEqual(['prefrontal', 'cortex', 'thalamus', 'hippocampus', 'callosum', 'cerebellum', 'occipital']);
-  expect((html.match(/<h2 id="part-/g) ?? []).length).toBe(7);
-  for (const p of PARTS) if (p.study) expect(html).toContain(`href="/work/${p.study}.html"`);
-  expect(JSON.stringify(PARTS) + html).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\bpve\d|\.ts\.net|\bvmid\b/i);
-  expect(pageFor('/adventure.html')?.remote).toBe(true);
-  // The machines are units in the lab, named by what they do and their graphics card.
-  expect(JSON.stringify(PARTS) + html).not.toMatch(/laptop|rack server/i);
 });
 
 test('a study lists on the roles its tracks name, newest first, and the seed list stands in when none do', () => {
