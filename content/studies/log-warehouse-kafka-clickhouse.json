@@ -14,6 +14,7 @@
     "medulla#8 (merged 2026-12-22T18:07:04Z) and sql/003_raw_metrics.sql on main, read 2026-12-22",
     "petedio-iac workflow run 51161142355 (lab_probe warehouse), created 2026-12-22T20:24:39Z, job log read 2026-12-22",
     "petedio-iac#1057 (merged 2026-12-22T19:04:20Z), title read 2026-12-22",
+    "petedio-iac workflow run 51298604112 (lab_probe warehouse), job log read 2026-12-23: row counts, host count, oldest and newest rows, dead letters, tap health",
     "petedio-iac workflow run 51242925605 (lab_probe warehouse), created 2026-12-23T04:00:57Z, job log read 2026-12-23: row counts, mart row counts, Dagster runs, tap health",
     "medulla#9 and dbt/models/marts and dagster/medulla_dagster/jobs.py on main, read 2026-12-23",
     "petedio-iac#1071 (merged 2026-12-23T03:50:56Z) and #1096 (open), read 2026-12-23"
@@ -21,10 +22,10 @@
   "title": "Building a Kafka and ClickHouse log warehouse, and what it holds so far",
   "tag": "Data",
   "accent": "violet",
-  "summary": "I built a pipeline that copies Lab logs, metric rollups and model call records through Kafka into ClickHouse, with dbt marts that Dagster rebuilds. A read-only probe on 2026-12-23 found 101,417 log rows from 19 hosts, 315,550 metric rows, 261 model-call rows and no dead letters.",
+  "summary": "I built a pipeline that copies Lab logs, metric rollups and model call records through Kafka into ClickHouse, with dbt marts that Dagster rebuilds. A read-only probe on 2026-12-23 at about 09:31 UTC found 673,900 log rows from 19 hosts, 325,084 metric rows, 1,253 model-call rows and no dead letters.",
   "stat": {
-    "value": "101,417",
-    "label": "log rows in the warehouse from 19 hosts, read by a read-only probe on 2026-12-23 at about 04:00 UTC to 04:35 UTC. The metrics table held 315,550 rows and the model-call table 261."
+    "value": "673,900",
+    "label": "log rows in the warehouse from 19 hosts, the oldest dated 2026-12-16, read by a read-only probe on 2026-12-23 at about 09:31 UTC. The metrics table held 325,084 rows and the model-call table 1,253."
   },
   "sections": [
     {
@@ -96,7 +97,8 @@
         "A second probe, run 51139707599, was created at 18:44 UTC the same day. I read its job log. The log table had grown to 60,101 rows, the newest at 18:47:02 UTC, and the metrics table held 296,788 rows. The last hour of metrics held 159 series. The dead-letter table still held 0 rows.",
         "A third probe, run 51161142355, was created at 20:24 UTC. The log table held 70,564 rows from 18 hosts, the newest at 20:21:35 UTC, and the metrics table held 299,809 rows. The dead-letter table held 0 rows. The model-call table held 1 row, the first. petedio-iac#1057, merged at 19:04 UTC, had opened an authenticated broker listener on the Lab network for the gateway.",
         "A fourth probe, run 51242925605, was created on 2026-12-23 at 04:00 UTC, and its job log shows rows up to 04:35:12 UTC. The log table held 101,417 rows from 19 hosts, the metrics table 315,550 rows, the model-call table 261 rows and the dead-letter table 0.",
-        "The same probe read six dbt marts, and each held rows: errors per host per week (19), noisy units (50), model cost per GPU lane per day (9), CI jobs per day (4), merge desk decisions per day (4) and uptime per target per day (8). Dagster was active, its schedule runs every 30 minutes, and the last two runs, at 04:00 and 04:30 UTC, succeeded. petedio-iac#1071, merged at 03:50 UTC, put dbt and Dagster on the warehouse host."
+        "The same probe read six dbt marts, and each held rows: errors per host per week (19), noisy units (50), model cost per GPU lane per day (9), CI jobs per day (4), merge desk decisions per day (4) and uptime per target per day (8). Dagster was active, its schedule runs every 30 minutes, and the last two runs, at 04:00 and 04:30 UTC, succeeded. petedio-iac#1071, merged at 03:50 UTC, put dbt and Dagster on the warehouse host.",
+        "A fifth probe, run 51298604112, read the warehouse on 2026-12-23 at about 09:31 UTC. The log table held 673,900 rows from 19 hosts, the metrics table 325,084 rows, the model-call table 1,253 rows and the dead-letter table 0. The oldest log row was dated 2026-12-16, earlier than the first probe's oldest row, so older logs were loaded after that probe. I did not establish how."
       ],
       "table": {
         "caption": "Warehouse reads from four probes: runs 51127173912 (about 17:48 UTC), 51139707599 (about 18:47 UTC) and 51161142355 (about 20:24 UTC) on 2026-12-22, and 51242925605 (about 04:35 UTC) on 2026-12-23",

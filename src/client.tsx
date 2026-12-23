@@ -54,9 +54,17 @@ function startKit(el: HTMLElement) {
   initToonish(scoped);
 }
 
-/** A wide screen has room for everything, so a disclosure marked for it starts open there. */
+/**
+ * A wide screen has room for everything, so a disclosure marked for it starts open there. On a narrow one it stays as the
+ * reader left it, so going back to the page lands on the same content.
+ */
+let unfolded = false;
 function openWide(el: ParentNode) {
-  if (matchMedia('(min-width: 1024px)').matches) el.querySelectorAll<HTMLDetailsElement>('details[data-open-wide]').forEach((d) => { d.open = true; });
+  const wide = matchMedia('(min-width: 1024px)').matches;
+  el.querySelectorAll<HTMLDetailsElement>('details[data-open-wide]').forEach((d) => {
+    d.open = wide || unfolded;
+    if (!wide) d.addEventListener('toggle', () => { if (d.isConnected) unfolded = d.open; });
+  });
 }
 
 /** The 404 card: show one of its lines at random, and let the button step to the next one. */

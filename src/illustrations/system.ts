@@ -62,9 +62,9 @@ export const targets = () =>
     }).join(''));
 
 export const warehouse = () =>
-  draw('warehouse', 172, 'Lab data flows through Kafka into ClickHouse. Rows read on December 23: 315,550 metric rows, 101,417 log rows and 261 model-call rows.',
+  draw('warehouse', 172, 'Lab data flows through Kafka into ClickHouse. Rows read on December 23: 673,900 log rows, 325,084 metric rows and 1,253 model-call rows.',
     box(1, 4, 70, 30, 'Lab') + box(118, 4, 80, 30, 'Kafka') + box(229, 4, 90, 30, 'ClickHouse', ACCENT) + arrow('M71 19H114') + arrow('M198 19H225') +
-    meter(46, 'Metric rows', '315,550', 1) + meter(90, 'Log rows', '101,417', 101417 / 315550) + meter(134, 'Model-call rows', '261', 261 / 315550));
+    meter(46, 'Log rows', '673,900', 1) + meter(90, 'Metric rows', '325,084', 325084 / 673900) + meter(134, 'Model-call rows', '1,253', 1253 / 673900));
 
 export const searchScore = () =>
   draw('search', 88, 'Right answer in the top five: 40 percent before, 70 percent with a reranker, on 20 held-back questions',

@@ -123,7 +123,7 @@ export const PARTS: Part[] = [
   { icon: 'ai', layer: 'Agents work', name: 'One gateway for model calls', value: '$50', label: 'monthly cap on hosted models', study: 'thalamus-model-gateway', visual: gateway },
   { icon: 'secrets', layer: 'Nothing slips through', name: 'No standing deploy keys', value: '30 min', label: 'is the life of a deploy certificate', study: 'lab-runner-keyless-and-short-lived', visual: certificate },
   { icon: 'monitoring', layer: 'It is watched', name: 'Metrics, logs and alerts', value: '46 of 47', label: 'targets up, with 41 alert rules, read Dec 22', study: 'observability-stack', visual: targets },
-  { icon: 'data', layer: 'It is measured', name: 'A data warehouse', value: '101,417', label: 'log rows from 19 hosts, read Dec 23', study: 'log-warehouse-kafka-clickhouse', visual: warehouse },
+  { icon: 'data', layer: 'It is measured', name: 'A data warehouse', value: '673,900', label: 'log rows from 19 hosts, back to Dec 16, read Dec 23', study: 'log-warehouse-kafka-clickhouse', visual: warehouse },
   { icon: 'tools', layer: 'It is measured', name: 'Search, scored before changing it', value: '40 → 70%', label: 'right answer in the top 5, on 20 held-back questions', study: 'recall-search-before-and-after', wide: true, visual: () => asked() + searchScore() },
 ];
 
@@ -192,7 +192,7 @@ export function landingPage(): Page {
       <div class="toon-card mx-auto mb-s8 max-w-[760px] md:p-s8" style="--toon-shadow:${HEX.yellow}">${overview()}</div>
       <div class="grid gap-s8 lg:grid-cols-2">${PARTS.slice(0, SHOWN).map(partCard).join('')}</div>
       <details class="system-more mt-s8" data-open-wide>
-        <summary class="toon-btn toon-btn-yellow">Show the whole lab<span class="sr-only">: ${PARTS.length - SHOWN} more parts</span></summary>
+        <summary class="toon-btn toon-btn-yellow"><span class="system-more-closed">Show the whole lab</span><span class="system-more-open">Show less of the lab</span><span class="sr-only">: ${PARTS.length - SHOWN} more parts</span></summary>
         <div class="mt-s8 grid gap-s8 lg:grid-cols-2">${PARTS.slice(SHOWN).map((p, i) => partCard(p, i + SHOWN)).join('')}</div>
       </details>
     </section>

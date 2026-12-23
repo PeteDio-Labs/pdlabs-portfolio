@@ -66,6 +66,12 @@ test('home shows every part of the lab, each with a picture and the study behind
   for (const p of PARTS) expect(html).toContain(`href="/work/${p.study}.html"`);
   for (const card of html.split('data-home="part"').slice(1)) expect(card.slice(0, card.indexOf('</article>'))).toMatch(/<svg class="system-draw"|<img class="system-screen"/);
   expect(html).toContain('href="/work.html"');
+  // The dashboard is the hero picture, and it links to its own study.
+  const hero = html.slice(0, html.indexOf('<section id="system"'));
+  expect(hero).toContain('src="/home/dashboard.webp"');
+  expect(hero).toContain('href="/work/phone-dashboard-answer-first.html"');
+  // Without script, every part is in the page and the later ones wait in a closed disclosure.
+  expect(html).toContain('<details class="system-more mt-s8" data-open-wide>');
 });
 
 test('every figure on the home page is in the study it links to', () => {
@@ -77,7 +83,7 @@ test('every figure on the home page is in the study it links to', () => {
     ['lab-runner-keyless-and-short-lived', ['30-minute']],
     ['rack-loss-recovery', ['the same day']],
     ['observability-stack', ['47 targets', '46 up', '41 alert rules']],
-    ['log-warehouse-kafka-clickhouse', ['101,417', '19 hosts', '315,550', '261']],
+    ['log-warehouse-kafka-clickhouse', ['673,900', '19 hosts', '325,084', '1,253']],
     ['recall-search-before-and-after', ['40%', '70%', '20 held-back']],
   ];
   for (const [slug, words] of said) for (const w of words) expect(study(slug)).toContain(w);
@@ -85,10 +91,10 @@ test('every figure on the home page is in the study it links to', () => {
   expect(Object.fromEntries(PARTS.map((p) => [p.study, p.value]))).toEqual({
     'lab-mcp-audited-tools': '8 of 39', 'thalamus-model-gateway': '$50', 'agent-merge-gate': '1,200+',
     'lab-runner-keyless-and-short-lived': '30 min', 'rack-loss-recovery': 'Same day', 'observability-stack': '46 of 47',
-    'log-warehouse-kafka-clickhouse': '101,417', 'recall-search-before-and-after': '40 → 70%',
+    'log-warehouse-kafka-clickhouse': '673,900', 'recall-search-before-and-after': '40 → 70%',
   });
   // So do the figures written inside the drawings.
-  for (const w of ['315,550', '101,417', '>261<', '>40%<', '>70%<', 'cap $50', '30 minutes']) expect(home()).toContain(w);
+  for (const w of ['325,084', '673,900', '>1,253<', '>40%<', '>70%<', 'cap $50', '30 minutes']) expect(home()).toContain(w);
   // The weekly bars are the merge gate study's own table.
   const gate = study('agent-merge-gate');
   for (const [, n] of WEEKS) expect(gate).toContain(`"${n}"`);

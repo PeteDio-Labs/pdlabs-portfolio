@@ -22,6 +22,7 @@ const server = Bun.serve({
 const pages = ['/', '/about.html', '/work.html', '/roles.html', '/roles/data-platform.html', '/roles/ai-automation.html', '/roles/business-operations.html', '/privacy.html', '/terms.html', '/no-such-page', ...(await Array.fromAsync(new Bun.Glob('work/*.html').scan(root))).sort().map((f) => `/${f}`)];
 const fail: string[] = [];
 let rules = 0, runs = 0, links = 0, measured = 0, modalRuns = 0, spaRuns = 0, spaSteps = 0;
+let openRuns = 0;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 try {
   for (const [w, h] of [[390, 844], [1280, 800]] as const) {
@@ -31,10 +32,15 @@ try {
       const p = await ctx.newPage();
       await p.goto(server.url.origin + path, { waitUntil: 'load' });
       await p.addScriptTag({ url: '/__axe.js' });
-      await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
       const r = await p.evaluate(() => (window as any).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
       runs++; rules += r.passes.length;
       for (const v of r.violations) fail.push(`${path} @${w}: ${v.id} (${v.nodes.length}): ${v.help}; first ${v.nodes[0].target.join(' ')}: ${v.nodes[0].any[0]?.message ?? v.nodes[0].failureSummary ?? ''}`.slice(0, 400));
+      if (await p.evaluate(() => { const all = document.querySelectorAll('details'); all.forEach((d) => { d.open = true; }); return all.length; })) {
+        const o = await p.evaluate(() => (window as any).axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }));
+        openRuns++; rules += o.passes.length;
+        for (const v of o.violations) fail.push(`${path} @${w}, disclosures open: ${v.id} (${v.nodes.length}): ${v.help}; first ${v.nodes[0].target.join(' ')}`.slice(0, 400));
+        await p.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = false; }));
+      }
       await p.keyboard.press('Tab');
       const first = await p.evaluate(() => document.activeElement?.getAttribute('href') + ' ' + document.activeElement?.className);
       if (!first.startsWith('#main toon-skip')) fail.push(`${path} @${w}: the first tab stop is "${first}", not the skip link`);
@@ -141,6 +147,6 @@ try {
   await browser.close();
   server.stop(true);
 }
-console.log(`a11y: read ${pages.length} pages in ${runs} axe runs (390 and 1280 px) plus ${modalRuns} with the Privacy modal open, resolved ${links} internal links, routed ${spaSteps} client-side navigations and ran axe on ${spaRuns} of them, and measured ${measured} elements for reflow at 320 px; ${rules} rule passes, ${fail.length} failures`);
+console.log(`a11y: read ${pages.length} pages in ${runs} axe runs (390 and 1280 px) plus ${modalRuns} with the Privacy modal open and ${openRuns} with disclosures open, resolved ${links} internal links, routed ${spaSteps} client-side navigations and ran axe on ${spaRuns} of them, and measured ${measured} elements for reflow at 320 px; ${rules} rule passes, ${fail.length} failures`);
 if (runs !== pages.length * 2 || pages.length < 10 || modalRuns !== 2 || spaRuns !== 8 || links < pages.length || measured < pages.length * 10) { console.error(`a11y check read too little: ${runs} runs over ${pages.length} pages, ${links} links, ${measured} elements measured`); process.exit(1); }
 if (fail.length) { console.error('a11y check FAILED:\n- ' + fail.join('\n- ')); process.exit(1); }

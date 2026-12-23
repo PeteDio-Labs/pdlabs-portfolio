@@ -29,11 +29,12 @@
 .system-hero-more { grid-area: more; }
 .system-hero-face { grid-area: face; }
 @media (min-width: 768px) {
-  .system-hero { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 4rem; grid-template-areas: "head face" "more face" "more shot"; }
-  .system-hero-head { align-self: end; }
+  .system-hero { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 4rem; grid-template-areas: "head shot" "more face"; }
+  .system-hero-shot { align-self: end; }
   .system-hero-more { align-self: start; }
 }
 .system-more > summary { display: flex; min-height: 44px; align-items: center; justify-content: center; cursor: pointer; list-style: none; }
 .system-more > summary::-webkit-details-marker { display: none; }
-.system-more[open] > summary { display: none; }
+.system-more-open, .system-more[open] .system-more-closed { display: none; }
+.system-more[open] .system-more-open { display: inline; }
 .system-note { margin-top: .5rem; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .8125rem; }
