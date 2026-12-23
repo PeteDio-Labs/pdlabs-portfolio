@@ -58,12 +58,13 @@ function startKit(el: HTMLElement) {
  * A wide screen has room for everything, so a disclosure marked for it starts open there. On a narrow one it stays as the
  * reader left it, so going back to the page lands on the same content.
  */
-let unfolded = false;
+const unfolded = new Set<string>();
 function openWide(el: ParentNode) {
   const wide = matchMedia('(min-width: 1024px)').matches;
   el.querySelectorAll<HTMLDetailsElement>('details[data-open-wide]').forEach((d) => {
-    d.open = wide || unfolded;
-    if (!wide) d.addEventListener('toggle', () => { if (d.isConnected) unfolded = d.open; });
+    const key = d.querySelector('summary')?.textContent ?? '';
+    d.open = wide || unfolded.has(key);
+    if (!wide) d.addEventListener('toggle', () => { if (d.isConnected) { if (d.open) unfolded.add(key); else unfolded.delete(key); } });
   });
 }
 
@@ -170,7 +171,12 @@ function Root() {
     };
     const pop = () => {
       const same = location.pathname === shown;
-      if (same) { setLoc((l) => ({ ...l, search: location.search })); return; } // a hash or query change on the same page: the browser scrolls
+      if (same) { // a hash or query change on the same page
+        setLoc((l) => ({ ...l, search: location.search }));
+        // The browser does not restore the scroll (it is set to manual), so go back to the top of the page when the hash is gone.
+        if (!location.hash) scrollTo(0, history.state?.y ?? 0);
+        return;
+      }
       (window as any).__restore = history.state?.y ?? 0;
       go(new URL(location.href), false);
     };
