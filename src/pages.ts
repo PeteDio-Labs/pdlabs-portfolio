@@ -179,7 +179,7 @@ export function landingPage(): Page {
           </div>
         </div>
         <figure class="system-hero-face toon-tilt-r relative m-0 w-[240px] max-w-full justify-self-center pb-s3 md:w-full md:max-w-[260px]">
-          ${portrait({ src: '/pedro-cutout.webp', alt: 'Pedro Delgadillo, in a black blazer and black t-shirt, on a light grey studio backdrop', width: 640, height: 768, backdrop: 'paper', accent: 'red' }).replace('loading="lazy"', 'loading="eager" fetchpriority="high"')}
+          ${portrait({ src: '/pedro-cutout.webp', alt: 'Pedro Delgadillo, in a black blazer and black t-shirt, on a light grey studio backdrop', width: 640, height: 768, backdrop: 'paper', accent: 'red' }).replace('decoding="async" loading="lazy"', 'fetchpriority="high"')}
           <figcaption class="toon-caption absolute -bottom-s1 left-s3">I build it and run it</figcaption>
         </figure>
       </div>
