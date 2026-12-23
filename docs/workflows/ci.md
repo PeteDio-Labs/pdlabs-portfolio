@@ -9,5 +9,5 @@ Source: `.github/workflows/ci.yml`
 | **Touches** | Nothing outside the checkout. |
 | **Vault** | None. |
 | **Secrets** | None. |
-| **Gates** | Typecheck, `bun test`, build, then Playwright Chromium and `bun run test:a11y` (axe on every built page at 390 and 1280 px). Accessibility is a hard rule: do not skip or relax it. |
+| **Gates** | Typecheck, `bun test`, `bun run test:leaks` (no lab detail in `public/adventure/`), build, then Playwright Chromium and `bun run test:a11y` (axe on every built page at 390 and 1280 px). Accessibility is a hard rule: do not skip or relax it. |
 | **Run it** | Open a PR. |

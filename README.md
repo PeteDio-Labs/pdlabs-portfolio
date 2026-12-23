@@ -15,6 +15,7 @@ You need Bun 1.4.4 or later, because `bun.lock` uses lockfile version 2. CI pins
 | `bun run dev` | Builds, then serves `dist/` on `http://localhost:8080` |
 | `bun test` | Tests the pages |
 | `bun run typecheck` | Runs `tsc --noEmit` |
+| `bun run test:leaks` | Scans `public/adventure/` for lab detail (addresses, node names, VMIDs, ports, tailnet names, unpublished hostnames) in PNG text and glTF strings. It prints how many files and strings it read, and fails on a hit or on zero files |
 
 ## Layout
 
