@@ -14,3 +14,9 @@ test('a changed or new study gets the seed time, and a removed one is deleted', 
   expect(p.put.map((r) => [r.slug, r.modified])).toEqual([['a', now], ['b', now]]);
   expect(p.del).toEqual(['gone']);
 });
+
+test('a study with no row takes its first-seen date, and a changed one takes the seed time', () => {
+  const remote = [{ slug: 'a', hash: hashOf('old'), modified: '2026-01-01T00:00:00.000Z' }];
+  const p = plan({ a: hashOf('new'), b: hashOf('b') }, remote, now, () => '2026-11-01T00:00:00.000Z');
+  expect(p.put.map((r) => [r.slug, r.modified])).toEqual([['a', now], ['b', '2026-11-01T00:00:00.000Z']]);
+});
