@@ -20,6 +20,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun test
+      - name: Scan the lab render assets for lab detail
+        run: bun run test:leaks
       - run: bun run build
       - name: Check the build wrote every page
         run: |

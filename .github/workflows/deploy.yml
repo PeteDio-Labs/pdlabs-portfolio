@@ -50,6 +50,8 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun test
+      - name: Scan the lab render assets for lab detail
+        run: bun run test:leaks
       # Seed the case-study table, then write .cache/updated.json for the build. The table holds each study's
       # last-edit time, which the study pages print as "Last updated". The step fails when the table is
       # unset or unreadable, so a deploy never ships a study with no date (REQUIRE_UPDATED, below).
