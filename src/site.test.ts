@@ -686,6 +686,8 @@ test('adventure: seven parts in text, each case study link goes to a study that 
   for (const p of PARTS) if (p.study) expect(html).toContain(`href="/work/${p.study}.html"`);
   expect(JSON.stringify(PARTS) + html).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|\bpve\d|\.ts\.net|\bvmid\b/i);
   expect(pageFor('/adventure.html')?.remote).toBe(true);
+  // The machines are units in the lab, named by what they do and their graphics card.
+  expect(JSON.stringify(PARTS) + html).not.toMatch(/laptop|rack server/i);
 });
 
 test('a study lists on the roles its tracks name, newest first, and the seed list stands in when none do', () => {
