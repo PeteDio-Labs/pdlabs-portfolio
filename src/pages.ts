@@ -1,5 +1,5 @@
 import { esc, md } from './html.ts';
-import { HEX, PAIR, BADGE, burst, speedLines, letters, fitSize, figure, shot, stat, badge, chip, row, list, skipLink, bars, kicker,  steps, sfx,  pager, portrait } from 'toonish-ui/markup';
+import { HEX, PAIR, BADGE, burst, speedLines, letters, fitSize, figure, shot, stat, badge, chip, row, list, skipLink, bars, kicker,  steps, sfx,  pager, portrait, button } from 'toonish-ui/markup';
 import { SERVICE_ICONS } from './illustrations/service-icons.ts';
 import { toolSquares, gateway, weekly, certificate, machines, targets, warehouse, searchScore } from './illustrations/system.ts';
 import { thumb } from './illustrations/thumbs.ts';
@@ -193,6 +193,9 @@ const stage = (id: Part['stage']) => {
       </div>`;
 };
 
+/** A speech balloon for a button that opens a conversation. Decoration: the button's label says where it goes. */
+const MESSAGE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h16v11.5h-8.5L6.5 20.5V16H4z"/><path d="M8.5 10.2h.1M12 10.2h.1M15.5 10.2h.1"/></svg>';
+
 export function landingPage(): Page {
   const body = `
     <section class="pt-s2 sm:pt-s6" aria-label="Introduction">
@@ -224,7 +227,7 @@ export function landingPage(): Page {
           </figure>
           <p class="lab-me-text m-0 min-w-0">${esc(site.intro)}</p>
           <div class="lab-me-act flex min-w-0 flex-col gap-s3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6">
-            <a class="toon-btn w-full text-center sm:w-auto" href="${site.linkedin}">Message me on LinkedIn</a>
+            ${button({ label: 'Message me on LinkedIn', href: site.linkedin, icon: MESSAGE_ICON, cls: 'w-full text-center sm:w-auto' })}
             <a class="toon-link inline-flex min-h-[44px] items-center self-start" href="${site.org}">Browse the repos</a>
           </div>
           <figure class="lab-me-shot m-0 min-w-0">
@@ -241,7 +244,22 @@ ${(['agents', 'gate', 'servers', 'back'] as const).map(stage).join('')}
       ${lettered('roles-h', 'Pick the role you hire for', 'yellow', 'mb-s3 mt-s4 max-w-[760px]')}
       <p class="mb-s6 mt-0 max-w-[52ch] text-title3">Each role has its own page with the case studies that fit it.</p>
       <div class="grid gap-s8 md:grid-cols-3 md:gap-s6">${ROLES.map((r) => `<div class="min-w-0">${roleCover(r, 'h3', roleHref(r))}</div>`).join('')}</div>
-      <p class="mt-s8 flex flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6"><a class="toon-btn toon-btn-yellow w-full text-center sm:w-auto" href="/work.html">All ${studies.length} case studies<span class="sr-only">, sortable by date and topic</span></a><a class="toon-link inline-flex min-h-[44px] items-center" href="${site.linkedin}">Message me on LinkedIn</a><a class="toon-link inline-flex min-h-[44px] items-center" href="/about.html">About me, and how I work</a></p>
+      <p class="mt-s8 flex flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6"><a class="toon-btn toon-btn-yellow w-full text-center sm:w-auto" href="/work.html">All ${studies.length} case studies<span class="sr-only">, sortable by date and topic</span></a></p>
+    </section>
+
+    <section class="mt-16 md:mt-24" aria-labelledby="close-h">
+      <div class="toon-panel home-close" style="--toon-shadow:${HEX.blue}">
+        <figure class="home-close-face toon-tilt-l relative m-0">
+          ${portrait({ src: '/pedro-cutout.webp', alt: 'Pedro Delgadillo, in a black blazer and black t-shirt, on a dark grey studio backdrop', width: 640, height: 768, backdrop: 'slate', accent: 'yellow' })}
+          <figcaption class="toon-caption home-close-cap">${esc(site.name)}</figcaption>
+        </figure>
+        <div class="home-close-say toon-bubble toon-bubble-left max-w-none"><h2 id="close-h" class="m-0 font-bold">${hiring}</h2></div>
+        <p class="home-close-text m-0 max-w-[60ch]">${esc(site.background)}</p>
+        <div class="home-close-act flex min-w-0 flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6">
+          ${button({ label: 'Message me on LinkedIn', href: site.linkedin, icon: MESSAGE_ICON, cls: 'w-full text-center sm:w-auto' })}
+          <a class="toon-btn toon-btn-yellow w-full text-center sm:w-auto" href="/about.html">About me, and how I work</a>
+        </div>
+      </div>
     </section>`;
   return { path: '/', title: 'Home', current: 'Home', kind: 'html', description: `${site.name}. ${site.role} ${site.intro}`, body, jsonLd: personJsonLd() };
 }
