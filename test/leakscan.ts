@@ -15,11 +15,11 @@ import { inflateSync } from 'node:zlib';
 const PUBLISHED_HOSTS = new Set(['pdlab.dev', 'www.pdlab.dev']);
 
 const LEAKS: [string, (s: string) => boolean][] = [
-  ['an IP address', (s) => /(?<![0-9])\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?![0-9])|\b(?:fe80|fd[0-9a-f]{2}):[0-9a-f]{0,4}:[0-9a-f:]*/i.test(s)],
+  ['an IP address', (s) => /(?<![0-9])\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?![0-9])|(?<![0-9a-z:])(?:fe80|f[cd][0-9a-f]{2}|[23][0-9a-f]{3}):[0-9a-f]{0,4}:[0-9a-f:]*/i.test(s)],
   ['a Proxmox node name', (s) => /pve[\s_-]?\d/i.test(s)],
   ['a tailnet name', (s) => /\.ts\.net|tailnet/i.test(s)],
-  ['a VMID', (s) => /(?<![a-z0-9])(?:vmid|lxc)s?(?![a-z])|(?<![a-z0-9])(?:ct|vm)s?[\s_-]?\d{1,4}(?![a-z0-9])/i.test(s)],
-  ['a port', (s) => /:\d{2,5}\b|\bports?\b/i.test(s)],
+  ['a VMID', (s) => /(?<![a-z0-9])(?:vmid|ctid|lxc)s?(?![a-z])|(?<![a-z0-9])(?:(?:vm|ct) id(?![a-z])|(?:pct|qm) \d)|(?<![a-z0-9])(?:ct|vm)s?[\s_-]?\d{1,4}(?![a-z0-9])/i.test(s)],
+  ['a port', (s) => /:\d{2,5}\b|(?<![a-z])ports?(?![a-z])/i.test(s)],
   ['an unpublished hostname', (s) =>
     (s.match(/(?<![a-z0-9.-])(?:[a-z0-9-]+\.)*pdlab\.dev(?![a-z0-9-])/gi) ?? []).some((h) => !PUBLISHED_HOSTS.has(h.toLowerCase())) ||
     /[a-z0-9-]\.(?:local|lan|internal|localdomain|home\.arpa)(?![a-z0-9-])/i.test(s)],
@@ -72,7 +72,7 @@ export function pngStrings(data: Buffer): string[] {
   return out;
 }
 
-/** Every key, string value and number in parsed JSON. */
+/** Every key and string value in parsed JSON. A number is judged by the key that names it. */
 function walk(v: unknown, out: string[]): void {
   if (typeof v === 'string') {
     const inline = /^data:[^,]*;base64,(.*)$/s.exec(v);
@@ -141,7 +141,13 @@ export function scan(paths: string[]): { files: number; strings: number; hits: s
   let strings = 0;
   const hits = new Set<string>();
   for (const p of paths.flatMap(filesUnder)) {
-    const found = [p, ...stringsOf(p)];
+    let found: string[];
+    try {
+      found = [p, ...stringsOf(p)];
+    } catch (e) {
+      // A parser's message can quote the file, and CI logs are public: name the file and the kind of error only.
+      throw new Unreadable(`${p}: ${e instanceof Unreadable ? e.message : (e as Error).name}`);
+    }
     files += 1;
     strings += found.length;
     for (const s of found) {

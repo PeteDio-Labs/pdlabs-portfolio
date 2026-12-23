@@ -57,6 +57,12 @@ describe('leakscan', () => {
     ['vmids', 'a VMID'],
     ['hostVmid', 'a VMID'],
     ['VMs 999', 'a VMID'],
+    ['ctid=999', 'a VMID'],
+    ['VM ID 999', 'a VMID'],
+    ['pct 999', 'a VMID'],
+    ['port9999', 'a port'],
+    ['2001:db8::1', 'an IP address'],
+    ['fc00:1::2', 'an IP address'],
     ['secret.pdlab.dev', 'an unpublished hostname'],
     ['box.internal', 'an unpublished hostname'],
   ])('finds %s', (value, kind) => {
@@ -64,7 +70,7 @@ describe('leakscan', () => {
   });
 
   test('passes published hosts and plain labels', () => {
-    expect(hitsIn('a.json', JSON.stringify({ label: 'Identity and edge', url: 'https://www.pdlab.dev/', count: 2 }))).toEqual([]);
+    expect(hitsIn('a.json', JSON.stringify({ label: 'Identity and edge support export', url: 'https://www.pdlab.dev/', count: 2 }))).toEqual([]);
   });
 
   test('reads compressed PNG text', () => {
