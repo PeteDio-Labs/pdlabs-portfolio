@@ -156,13 +156,17 @@ export async function mountTour(host: HTMLElement, opts: TourOpts) {
     const cam = new THREE.PerspectiveCamera(30, 1, .1, 200);
     const fit = () => {
       const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
-      const wide = w >= 820; panel.style.left = wide ? 'auto' : '10px'; panel.style.width = wide ? '380px' : 'auto';
+      // Side by side on a wide screen and on a phone held sideways, where a card under the drawing would cover the buttons.
+      const sideways = w > h && h < 500, wide = w >= 820 || sideways;
+      const panelW = Math.min(380, Math.round(w * .5));
+      panel.style.left = wide ? 'auto' : '10px'; panel.style.width = wide ? `${panelW}px` : 'auto';
       renderer.setSize(w, h, false);
       // A short screen puts the two buttons in a row under the title, to leave the drawing its room.
-      const short = h < 700 && !wide; head.style.flexDirection = short ? 'column' : 'row'; head.style.alignItems = short ? 'stretch' : 'flex-start'; tools.style.flexDirection = short ? 'row' : 'column'; sub.style.display = short ? 'none' : '';
+      const short = (h < 700 && !wide) || sideways; head.style.flexDirection = short ? 'column' : 'row'; head.style.alignItems = short ? 'stretch' : 'flex-start'; tools.style.flexDirection = short ? 'row' : 'column'; sub.style.display = short ? 'none' : '';
+      head.style.right = sideways ? `${panelW + 10}px` : '0';
       for (const b of tools.children) (b as HTMLElement).style.flex = short ? '1' : 'none';
-      card.style.height = short ? '216px' : 'min(250px,36vh)';
-      const top = head.offsetHeight, bottom = wide ? 0 : panel.offsetHeight + 16, right = wide ? 400 : 0;
+      card.style.height = sideways ? `${Math.min(250, h - 90)}px` : short ? '216px' : 'min(250px,36vh)';
+      const top = head.offsetHeight, bottom = wide ? 0 : panel.offsetHeight + 16, right = wide ? panelW + 20 : 0;
       const freeW = Math.max(100, w - right), freeH = Math.max(100, h - top - bottom);
       const t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
       const dist = Math.max((VIEW.top - VIEW.bottom) / 2 / t * (h / freeH), (VIEW.right - VIEW.left) / 2 / t * (h / freeW));
