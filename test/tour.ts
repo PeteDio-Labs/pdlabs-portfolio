@@ -14,11 +14,11 @@ try {
     await p.goto(server.url.origin + '/adventure.html', { waitUntil: 'load' });
     await p.waitForFunction(() => (window as any).__roomReady === true, null, { timeout: 30000 });
     const tour = p.locator('[data-room]');
-    const next = tour.getByRole('button', { name: 'Next' }), back = tour.getByRole('button', { name: 'Back' });
+    const next = tour.getByRole('button', { name: /^(Next|Start over)$/ }), back = tour.getByRole('button', { name: 'Back' });
     const spot = async () => JSON.stringify([await back.boundingBox(), await next.boundingBox()].map((b) => b && [b.x, b.y, b.width, b.height].map(Math.round)));
     const first = await spot();
     // Every button must be the thing under a finger at its middle: nothing may cover one.
-    for (const name of ['Back', 'Next', 'Read as text', /motion/]) {
+    for (const name of ['Back', /^(Next|Start over)$/, 'Read as text', /motion/]) {
       const covered = await tour.getByRole('button', { name }).evaluate((b) => { const r = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
       if (covered) fail.push(`${w}x${h}: the ${name} button is covered`);
     }
@@ -28,6 +28,8 @@ try {
       await next.click(); steps++;
       if (!(await tour.getByText(`Part ${(i % 7) + 1} of 7`).count())) fail.push(`${w}x${h}: press ${i} of Next did not reach part ${(i % 7) + 1}`);
       const now = await spot();
+      // The last step's button says what it does.
+      if ((await next.textContent()) !== (i === 6 ? 'Start over' : 'Next')) fail.push(`${w}x${h} step ${(i % 7) + 1}: the button says "${await next.textContent()}"`);
       if (now !== first) fail.push(`${w}x${h} step ${(i % 7) + 1}: Back and Next moved from ${first} to ${now}`);
     }
     await p.close();
