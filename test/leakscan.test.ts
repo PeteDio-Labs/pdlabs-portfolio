@@ -52,6 +52,11 @@ describe('leakscan', () => {
     ['CT 999', 'a VMID'],
     ['vmid_999', 'a VMID'],
     ['host:8443', 'a port'],
+    ['ssh_port', 'a port'],
+    ['sshPort', 'a port'],
+    ['vmids', 'a VMID'],
+    ['hostVmid', 'a VMID'],
+    ['VMs 999', 'a VMID'],
     ['secret.pdlab.dev', 'an unpublished hostname'],
     ['box.internal', 'an unpublished hostname'],
   ])('finds %s', (value, kind) => {
@@ -71,6 +76,13 @@ describe('leakscan', () => {
     expect(hitsIn('a.glb', glb({ nodes: [{ extras: { vmid: 1 } }] }))).toEqual(['a VMID']);
     expect(hitsIn('b.glb', glb({}, Buffer.from('\0\0pve9\0\0')))).toEqual(['a Proxmox node name']);
     expect(hitsIn('c.glb', glb({}, png(zipped('192.0.2.7'))))).toEqual(['an IP address']);
+  });
+
+  test('reads a colour profile and an inline data URI', () => {
+    const profile = chunk('iCCP', Buffer.concat([Buffer.from('icc\0\0', 'latin1'), deflateSync('192.0.2.7')]));
+    expect(hitsIn('a.png', png(profile))).toEqual(['an IP address']);
+    const uri = `data:image/png;base64,${png(zipped('192.0.2.7')).toString('base64')}`;
+    expect(hitsIn('a.glb', glb({ images: [{ uri }] }))).toEqual(['an IP address']);
   });
 
   test('reads file names', () => {

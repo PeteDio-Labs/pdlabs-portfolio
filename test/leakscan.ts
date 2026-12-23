@@ -1,7 +1,7 @@
 // Scans lab render assets for detail that must never ship (PET-1111, CHG-0003). Ported from
 // petedio-workspace lab-scene/render/leakscan.py.
 //
-//   bun run test/leakscan.ts [PATH...]     (default: public/adventure; a directory is read whole)
+//   bun run test/leakscan.ts [PATH...]     (default: public/adventure and the study screenshots)
 //
 // It reads every string a reader of a file can get back: the path, a PNG's text and metadata chunks,
 // and in a glTF binary the JSON chunk's keys and values, the printable runs everywhere else and the
@@ -18,7 +18,7 @@ const LEAKS: [string, (s: string) => boolean][] = [
   ['an IP address', (s) => /(?<![0-9])\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?![0-9])|\b(?:fe80|fd[0-9a-f]{2}):[0-9a-f]{0,4}:[0-9a-f:]*/i.test(s)],
   ['a Proxmox node name', (s) => /pve[\s_-]?\d/i.test(s)],
   ['a tailnet name', (s) => /\.ts\.net|tailnet/i.test(s)],
-  ['a VMID', (s) => /(?<![a-z0-9])(?:vmid|lxc)(?![a-z])|(?<![a-z0-9])(?:ct|vm)[\s_-]?\d{1,4}(?![a-z0-9])/i.test(s)],
+  ['a VMID', (s) => /(?<![a-z0-9])(?:vmid|lxc)s?(?![a-z])|(?<![a-z0-9])(?:ct|vm)s?[\s_-]?\d{1,4}(?![a-z0-9])/i.test(s)],
   ['a port', (s) => /:\d{2,5}\b|\bports?\b/i.test(s)],
   ['an unpublished hostname', (s) =>
     (s.match(/(?<![a-z0-9.-])(?:[a-z0-9-]+\.)*pdlab\.dev(?![a-z0-9-])/gi) ?? []).some((h) => !PUBLISHED_HOSTS.has(h.toLowerCase())) ||
@@ -44,6 +44,12 @@ export function pngStrings(data: Buffer): string[] {
     const body = data.subarray(i + 8, i + 8 + n);
     i += 12 + n;
     if (kind === 'IDAT') continue;
+    if (kind === 'iCCP') {
+      // name\0, compression method, then a deflated colour profile
+      const z = body.indexOf(0);
+      out.push(body.toString('latin1', 0, z), ...printableRuns(inflateSync(body.subarray(z + 2))));
+      continue;
+    }
     if (kind !== 'tEXt' && kind !== 'zTXt' && kind !== 'iTXt') {
       out.push(...printableRuns(body));
       continue;
@@ -68,7 +74,14 @@ export function pngStrings(data: Buffer): string[] {
 
 /** Every key, string value and number in parsed JSON. */
 function walk(v: unknown, out: string[]): void {
-  if (typeof v === 'string') out.push(v);
+  if (typeof v === 'string') {
+    const inline = /^data:[^,]*;base64,(.*)$/s.exec(v);
+    if (!inline) out.push(v);
+    else {
+      const bytes = Buffer.from(inline[1]!, 'base64');
+      out.push(...(bytes.subarray(0, 8).equals(PNG_SIG) ? pngStrings(bytes) : printableRuns(bytes)));
+    }
+  }
   else if (Array.isArray(v)) for (const x of v) walk(x, out);
   else if (v && typeof v === 'object') {
     for (const [k, x] of Object.entries(v)) {
@@ -131,7 +144,11 @@ export function scan(paths: string[]): { files: number; strings: number; hits: s
     const found = [p, ...stringsOf(p)];
     files += 1;
     strings += found.length;
-    for (const s of found) for (const [what, leaks] of LEAKS) if (leaks(s)) hits.add(`${what} in ${p}`);
+    for (const s of found) {
+      // Read `ssh_port` and `hostVmid` as words too.
+      const words = s.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+      for (const [what, leaks] of LEAKS) if (leaks(s) || leaks(words)) hits.add(`${what} in ${p}`);
+    }
   }
   return { files, strings, hits: [...hits].sort() };
 }
@@ -139,7 +156,7 @@ export function scan(paths: string[]): { files: number; strings: number; hits: s
 export function main(argv: string[]): number {
   let r: ReturnType<typeof scan>;
   try {
-    r = scan(argv.length ? argv : ['public/adventure']);
+    r = scan(argv.length ? argv : ['public/adventure', ...[...new Bun.Glob('public/studies/**/*.png').scanSync('.')].sort()]);
   } catch (e) {
     console.error(`leakscan: could not read a file: ${e instanceof Error ? e.message : e}`);
     return 1;
