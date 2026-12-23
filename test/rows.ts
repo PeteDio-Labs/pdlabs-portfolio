@@ -1,4 +1,4 @@
-// Row alignment check of the built home page: serves dist/ and measures the "Services I maintain" list at 1280 and 390 px.
+// Row alignment check of the built About page: serves dist/ and measures the "Services I maintain" list at 1280 and 390 px.
 // Every row must put its icon, its text and its fact on the same edges as every other row, so a list reads as a table.
 //   icon column: same left edge in every row. Text column: same left edge in every row, and to the right of the icon.
 //   Fact (desktop): same right edge in every row, inside the row. Phone: the fact sits under the text, on the text's left edge.
@@ -27,7 +27,7 @@ try {
   for (const [w, h] of [[1280, 800], [390, 844]] as const) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
     const p = await ctx.newPage();
-    await p.goto(server.url.origin + '/', { waitUntil: 'load' });
+    await p.goto(server.url.origin + '/about.html', { waitUntil: 'load' });
     const rows = await p.evaluate(() => [...document.querySelectorAll('[data-home="services"] .toon-row')].map((r) => {
       const box = (sel: string) => { const e = r.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top }; };
       const rb = r.getBoundingClientRect();

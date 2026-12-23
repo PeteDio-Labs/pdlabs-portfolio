@@ -174,6 +174,9 @@ function Root() {
     addEventListener('popstate', pop);
     // An old link to a section of the home page that now has a page of its own.
     if (location.pathname === '/' && /^#(about|how|review)$/.test(location.hash)) go(new URL('/about.html' + location.hash, location.href), false), history.replaceState({ y: 0 }, '', '/about.html' + location.hash);
+    // The services list moved to About, and the case studies have their own page.
+    const moved = location.pathname === '/' ? ({ '#services': '/about.html#services', '#work': '/work.html' } as Record<string, string>)[location.hash] : undefined;
+    if (moved) go(new URL(moved, location.href), false), history.replaceState({ y: 0 }, '', moved);
     return () => { document.removeEventListener('pointerover', warm); document.removeEventListener('focusin', warm); document.removeEventListener('click', click); removeEventListener('popstate', pop); };
   }, [go]);
 
