@@ -95,6 +95,23 @@
   .lab-me-cap { display: inline-block; margin: -1rem 0 0 .75rem; }
 }
 
+/* The close of the home page: the portrait asks the question, and the two ways on sit under it. */
+.home-close { display: grid; gap: 1.25rem 1rem; grid-template-columns: 96px minmax(0, 1fr); grid-template-areas: "face say" "text text" "act act"; align-items: center; }
+.home-close-face { grid-area: face; padding-bottom: .75rem; }
+.home-close-cap { position: absolute; left: -.35rem; bottom: 0; font-size: .6875rem; line-height: 1.3; }
+.home-close-say { grid-area: say; margin: 0; }
+.home-close-say > h2 { font-size: 1.0625rem; line-height: 1.3; }
+.home-close-text { grid-area: text; }
+.home-close-act { grid-area: act; }
+@media (min-width: 390px) { .home-close { grid-template-columns: 116px minmax(0, 1fr); } .home-close-say > h2 { font-size: 1.1875rem; } }
+@media (min-width: 768px) {
+  .home-close { grid-template-columns: 200px minmax(0, 1fr); grid-template-areas: "face say" "face text" "face act"; gap: 1.5rem 4rem; }
+  .home-close-face { align-self: center; }
+  .home-close-say { justify-self: start; }
+  .home-close-say > h2 { font-size: 1.5rem; }
+  .home-close-cap { left: .75rem; font-size: .8125rem; }
+}
+
 /* A part's card. The head is the icon, the name, the figure and what it counts. A later part is a disclosure, and its
    closed row is that same head, so it still says the figure. */
 .lab-part-head { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; }
