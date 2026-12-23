@@ -55,5 +55,8 @@
     "petedio-vault Systems/ollama-local-inference.md (4 September audit, 71 and 128 tok/s)",
     "petedio-search README (four sources)",
     "the model audit in the lab notes and the agent's README"
+  ],
+  "tracks": [
+    "A"
   ]
 }

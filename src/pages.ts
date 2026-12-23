@@ -4,6 +4,8 @@ import { SERVICE_ICONS } from './illustrations/service-icons.ts';
 import { thumb } from './illustrations/thumbs.ts';
 import { hybridDiagram, hybridDiagramTall } from './illustrations/hybrid.ts';
 import { legalPages, legalUpdated } from './legal.ts';
+import { adventurePage } from './adventure.ts';
+import { ROLES, type Role } from './roles.ts';
 import { site, studies, featured, fit, type Accent, type CaseStudy, type DataTable } from './content.ts';
 
 /** A section heading in the display type. */
@@ -31,7 +33,7 @@ export interface Page {
   title: string;
   description: string;
   /** The main-nav item to mark as the current page. */
-  current?: 'Home' | 'Work' | 'About';
+  current?: 'Home' | 'Work' | 'Roles' | 'About';
   /** True for a page whose body the browser fetches from the page's own file instead of carrying it. Reading `body` on such a page builds it, so only the build does. */
   remote?: boolean;
   /** `html` is a string body, `work` is the sortable list (a Preact component), `lost` is the 404 card. */
@@ -117,9 +119,10 @@ export function landingPage(): Page {
   );
   const recent = studies.filter((s) => s !== featured).slice(0, 3);
   const body = `
+    <div class="toon-scroll-film" data-toon-scroll="film"><div class="toon-scroll-stage">
     <section class="pt-s4 sm:pt-s6" aria-label="Introduction">
       <h1 class="sr-only">${esc(site.name)}. ${esc(site.role)}</h1>
-      <div class="relative z-0 grid gap-s2 text-[20vw] leading-[.9] sm:text-[min(13vw,10rem)]" aria-hidden="true">
+      <div class="toon-scroll-shrink relative z-0 grid gap-s2 text-[20vw] leading-[.9] sm:text-[min(13vw,10rem)]" aria-hidden="true">
         <div class="flex flex-col gap-s2 sm:flex-row sm:gap-x-[.28em]"><div>${letters('I build', 'blue', { live: true })}</div><div>${letters('systems', 'yellow', { live: true })}</div></div>
         <div class="relative w-fit">${burst('red', 'toon-burst-hero')}${letters('with AI!', 'yellow', { live: true, cls: 'relative' })}</div>
       </div>
@@ -132,7 +135,7 @@ export function landingPage(): Page {
             <a class="toon-link inline-flex min-h-[44px] items-center" href="${site.org}">Browse the repos</a>
           </div>
         </div>
-        <div class="relative z-10 md:-mt-24 lg:-mt-36">
+        <div class="toon-scroll-lift relative z-10 md:-mt-24 lg:-mt-36" data-toon-scroll="seen">
           ${sfx('MERGE!', 'red', { size: 'sm', cls: 'absolute -bottom-s6 right-s4 z-10 md:text-[3.25rem]' })}
           <figure class="toon-frame toon-tilt-r m-0 bg-toon-ground">
             <span class="toon-caption absolute right-s3 top-s3">The lab</span>
@@ -141,11 +144,11 @@ export function landingPage(): Page {
               <rect width="320" height="34" fill="#a995f0"/>
               <circle cx="22" cy="17" r="7" fill="${HEX.red}"/><circle cx="44" cy="17" r="7" fill="${HEX.yellow}"/><circle cx="66" cy="17" r="7" fill="#5f8dff"/>
               <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="15">
-                <text x="18" y="70" fill="#5f8dff">$ terraform plan</text>
-                <text x="18" y="96" fill="#eceff3">No changes. Your infrastructure</text>
-                <text x="18" y="116" fill="#eceff3">matches the configuration.</text>
-                <text x="18" y="152" fill="${HEX.yellow}">$ gh pr merge --squash</text>
-                <text x="18" y="178" fill="#eceff3">Merged after CI and review.</text>
+                <text x="18" y="70" fill="#5f8dff" class="toon-scroll-step" style="--toon-i:0">$ terraform plan</text>
+                <text x="18" y="96" fill="#eceff3" class="toon-scroll-step" style="--toon-i:1">No changes. Your infrastructure</text>
+                <text x="18" y="116" fill="#eceff3" class="toon-scroll-step" style="--toon-i:2">matches the configuration.</text>
+                <text x="18" y="152" fill="${HEX.yellow}" class="toon-scroll-step" style="--toon-i:3">$ gh pr merge --squash</text>
+                <text x="18" y="178" fill="#eceff3" class="toon-scroll-step" style="--toon-i:4">Merged after CI and review.</text>
                 <text x="18" y="212" fill="${HEX.red}" class="toon-blink">$ _</text>
               </g>
             </svg>
@@ -153,13 +156,22 @@ export function landingPage(): Page {
         </div>
       </div>
     </section>
+    </div></div>
 
-    <div class="mt-s8">${proof}</div>
+    <div class="toon-scroll-rise mt-s8" data-toon-scroll="seen">${proof}</div>
+
+    <section id="roles" class="mt-16 scroll-mt-8 md:mt-24" aria-labelledby="roles-h">
+      ${kicker('R', 'Hiring?')}
+      <h2 id="roles-h" class="mb-s3 mt-s4 text-display2">Pick the role you hire for</h2>
+      <p class="mb-s6 mt-0 max-w-[52ch] text-title3">Each role has its own page with the case studies that fit it.</p>
+      <div class="grid gap-s8 md:grid-cols-3 md:gap-s6">${ROLES.map((r) => `<div class="min-w-0">${roleCover(r, 'h3', roleHref(r))}</div>`).join('')}</div>
+    </section>
 
     <section id="work" class="relative mt-16 scroll-mt-8 md:mt-24" aria-labelledby="work-h">
       ${sfx('SHIP!', 'blue', { size: 'lg', ghost: true, cls: 'absolute -top-[3.5rem] right-s2 text-[3.25rem] md:-top-[5.75rem] md:right-s6 md:text-[5rem]' })}
       ${kicker('01', 'The work', { link: { href: '/work.html', text: `All ${studies.length} case studies`, cls: 'hidden min-h-[44px] items-center sm:inline-flex' } })}
       ${lettered('work-h', 'Case studies', 'yellow', 'mb-s6 mt-s4 max-w-md')}
+      <div class="toon-scroll-rise" data-toon-scroll="seen">
       <article class="toon-card toon-pop relative grid items-center gap-s6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-s8 md:p-s8" data-home="lead" style="--toon-shadow:${HEX[featured.accent]}">
         <span class="toon-corner" style="background:${HEX[featured.accent]}">Featured</span>
         <div class="min-w-0">${thumb(featured.tag, featured.accent)}</div>
@@ -171,7 +183,8 @@ export function landingPage(): Page {
           <a class="toon-link inline-flex min-h-[44px] items-center" href="/work/${featured.slug}.html">Read the case study<span class="sr-only">: ${esc(featured.title)}</span></a>
         </div>
       </article>
-      <div class="mt-s6 md:mt-s8">${deck(recent.map(compactCard), { label: 'More recent case studies', cols: 3 })}</div>
+      </div>
+      <div class="toon-scroll-rise mt-s6 md:mt-s8" data-toon-scroll="seen">${deck(recent.map(compactCard), { label: 'More recent case studies', cols: 3 })}</div>
       <p class="mt-s6 flex flex-col gap-s4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-s6"><a class="toon-btn toon-btn-yellow w-full text-center sm:w-auto" href="/work.html">All ${studies.length} case studies<span class="sr-only">, sortable by date and topic</span></a><a class="toon-link inline-flex min-h-[44px] items-center" href="/about.html">About me, and how I work</a></p>
     </section>
 
@@ -179,7 +192,7 @@ export function landingPage(): Page {
       <div class="flex items-center justify-between gap-s4">${kicker('02', 'The upkeep')}${sfx('FIXED!', 'yellow', { size: 'sm', cls: 'md:text-[2.5rem]' })}</div>
       ${lettered('services-h', 'Services I maintain', 'blue', 'mb-s6 mt-s4 max-w-md')}
       <p class="mb-s6 mt-0 max-w-[52ch] text-title3">The platform under the case studies. I run each one, and each one is declared in code.</p>
-      ${list(SERVICES.map((r) => row(r)), { label: 'Services I maintain', cls: 'toon-list-stack' }).replace('<div class="toon-list', '<div data-home="services" class="toon-list')}
+      <div class="toon-scroll-rise" data-toon-scroll="seen">${list(SERVICES.map((r) => row(r)), { label: 'Services I maintain', cls: 'toon-list-stack' }).replace('<div class="toon-list', '<div data-home="services" class="toon-list')}</div>
     </section>`;
   return { path: '/', title: 'Home', current: 'Home', kind: 'html', description: `${site.name}. ${site.role} ${site.intro}`, body, jsonLd: personJsonLd() };
 }
@@ -532,12 +545,61 @@ export function legalPage(slug: 'privacy' | 'terms'): Page {
 }
 
 
+
+/** The comic cover for one role: a halftone paper panel, the role's letter, its name and its line. A link when `href` is set. */
+const roleCover = (r: Role, h: 'h1' | 'h2' | 'h3', href = '') => `
+  <${href ? 'a' : 'div'} ${href ? `href="${href}" ` : ''}class="relative block overflow-hidden rounded-[6px] border-4 border-toon-ink bg-toon-paper p-s5 text-toon-ink no-underline [background-image:radial-gradient(${HEX[r.accent]}_22%,transparent_24%)] [background-size:16px_16px] md:p-s6" style="box-shadow:10px 10px 0 ${HEX[r.accent]}" data-role-cover="${r.slug}">
+    <span aria-hidden="true" class="block font-comic text-[6.5rem] leading-[.85] md:text-[8rem]" style="color:${HEX[r.accent]};-webkit-text-stroke:3px #061a20;text-shadow:5px 5px 0 #061a20">${r.letter}</span>
+    <${h} class="m-0 mt-s2 text-title1 font-bold leading-tight"><span class="rounded bg-toon-paper px-1">${esc(r.name)}</span></${h}>
+    <p class="m-0 mt-s3 max-w-[46ch] rounded bg-toon-paper px-1 text-title3 font-semibold">${esc(r.line)}</p>
+    ${href ? `<span class="mt-s4 inline-flex min-h-[44px] items-center rounded bg-toon-paper px-1 font-bold underline">See the ${esc(r.short.toLowerCase())} studies<span class="sr-only">, a page of ${roleStudies(r).length} case studies</span></span>` : ''}
+  </${href ? 'a' : 'div'}>`;
+
+/** The studies on a role's page: every study whose `tracks` names the role's letter, newest first, capped at six. Until a study carries `tracks`, the role's seeded list stands in. */
+export const roleStudies = (r: Role, all: CaseStudy[] = studies): CaseStudy[] => {
+  const tracked = all.filter((s) => s.tracks?.includes(r.letter)).sort((a, b) => b.date.localeCompare(a.date));
+  return tracked.length ? tracked.slice(0, 6) : r.studies.map(bySlug);
+};
+
+const roleHref = (r: Role) => `/roles/${r.slug}.html`;
+
+export function rolesPage(): Page {
+  const body = `
+    <section class="pt-s4 sm:pt-s6" aria-labelledby="roles-h">
+      ${kicker('R', 'Roles')}
+      <h1 id="roles-h" class="mb-s3 mt-s4 text-display2">Pick the role you hire for</h1>
+      <p class="mb-s6 mt-0 max-w-[52ch] text-title3">One page for each role, with the studies that matter most to it. The studies are the same ones as on the work page.</p>
+      <div class="grid gap-s8 md:grid-cols-3 md:gap-s6">${ROLES.map((r) => `<div class="min-w-0">${roleCover(r, 'h2', roleHref(r))}</div>`).join('')}</div>
+    </section>`;
+  return { path: '/roles.html', title: 'Roles', current: 'Roles', kind: 'html', description: `Pedro Delgadillo's case studies grouped by the three roles he applies for: ${ROLES.map((r) => r.name).join(', ')}.`, body };
+}
+
+export function rolePage(r: Role): Page {
+  const list = roleStudies(r);
+  const body = `
+    <section class="pt-s4 sm:pt-s6" aria-labelledby="role-h">
+      <p class="m-0"><a class="toon-link inline-flex min-h-[44px] items-center" href="/roles.html">All roles</a></p>
+      <div class="-rotate-1 mt-s2">${roleCover(r, 'h1').replace('<h1 class="', '<h1 id="role-h" class="')}</div>
+    </section>
+    <section class="mt-s10" aria-labelledby="role-studies-h">
+      <h2 id="role-studies-h" class="mb-s6 text-title1 font-bold">${list.length} studies for this role</h2>
+      <div class="grid gap-s6 md:grid-cols-2">${list.map((s, i) => studyCard(s, i, '', 'h3')).join('')}</div>
+      <p class="mt-s6"><a class="toon-btn w-full text-center sm:w-auto" href="/work.html">All ${studies.length} case studies</a></p>
+    </section>`;
+  return { path: roleHref(r), title: r.name, current: 'Roles', kind: 'html', description: `${r.line} ${list.length} case studies chosen for ${r.name.toLowerCase()} roles.`, body };
+}
+
 /** Every page the app and the build know, by path. The 404 is not here: it answers any other path. */
 export function pageFor(pathname: string): Page | undefined {
   const path = pathname.replace(/\/+$/, '').replace(/\.html$/, '') || '/';
   if (path === '/') return landingPage();
   if (path === '/work') return workPage();
+  if (path === '/roles') return rolesPage();
+  const rm = path.match(/^\/roles\/([^/]+)$/);
+  const role = rm && ROLES.find((x) => x.slug === rm[1]);
+  if (role) return rolePage(role);
   if (path === '/about') return aboutPage();
+  if (path === '/adventure') return adventurePage();
   if (path === '/privacy' || path === '/terms') return legalPage(path.slice(1) as 'privacy' | 'terms');
   if (path === '/404') return notFoundPage();
   const m = path.match(/^\/work\/([^/]+)$/);

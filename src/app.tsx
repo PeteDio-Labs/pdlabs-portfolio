@@ -9,6 +9,7 @@ import { notFoundPage, pageFor, studyCard, type Page } from './pages.ts';
 export const NAV: { label: NonNullable<Page['current']>; href: string }[] = [
   { label: 'Home', href: '/' },
   { label: 'Work', href: '/work.html' },
+  { label: 'Roles', href: '/roles.html' },
   { label: 'About', href: '/about.html' },
 ];
 
@@ -112,15 +113,15 @@ export function App({ page, search = '', announce = '', onMount = () => {}, remo
     <>
       <a class="toon-skip" href="#main">Skip to content</a>
       <div class="toon-page mx-auto max-w-5xl pl-s4 pb-16">
-        <header class="flex items-center justify-between gap-s1 py-s4 min-[360px]:gap-s3 sm:py-s5">
+        <header class="flex items-center justify-between gap-s1 max-[359px]:flex-wrap py-s4 min-[360px]:gap-s3 sm:py-s5">
           <a href="/" class="flex min-h-[44px] shrink-0 items-center no-underline" aria-label="pdlab home" dangerouslySetInnerHTML={{ __html: logo('text-[24px] min-[360px]:text-[30px] sm:text-[40px]', 'blue') }} />
           {/* Three links share a phone's row with the logo and the motion switch, so each pill is narrower below sm. */}
-          <nav class="toon-nav max-sm:[&_a]:px-[7px] max-[359px]:[&_a]:px-[5px] max-[359px]:[&_a]:text-footnote" aria-label="Main">
+          <nav class="toon-nav max-[359px]:order-last max-[359px]:w-full max-sm:[&_a]:px-[7px] max-[359px]:[&_a]:px-[5px] max-[359px]:[&_a]:text-footnote" aria-label="Main">
             {NAV.map((n) => <a href={n.href} aria-current={n.label === page.current ? 'page' : undefined}>{n.label}</a>)}
           </nav>
           <button type="button" class="toon-motion" aria-pressed={motion} onClick={onMotion}><span aria-hidden="true">✦</span><span class="toon-motion-label">Motion</span></button>
         </header>
-        <main id="main" tabIndex={-1} class="outline-none">
+        <main id="main" tabIndex={-1} class="outline-none" data-toon-scroll-auto="">
           <View key={page.path} page={page} search={search} onMount={onMount} remote={remote} />
         </main>
         <footer class="toon-footer">

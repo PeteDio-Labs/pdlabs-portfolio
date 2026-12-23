@@ -55,6 +55,8 @@ export interface CaseStudy {
   facts?: Fact[];
   sections: Section[];
   skills: string[];
+  /** The job roles this study answers, by cover letter (A, B or C). The role pages list every study that names their letter. */
+  tracks?: ('A' | 'B' | 'C')[];
 }
 
 export const site = {
