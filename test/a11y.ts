@@ -21,7 +21,7 @@ const server = Bun.serve({
 
 const pages = ['/', '/about.html', '/work.html', '/roles.html', '/roles/data-platform.html', '/roles/ai-automation.html', '/roles/business-operations.html', '/privacy.html', '/terms.html', '/no-such-page', ...(await Array.fromAsync(new Bun.Glob('work/*.html').scan(root))).sort().map((f) => `/${f}`)];
 const fail: string[] = [];
-let rules = 0, runs = 0, links = 0, measured = 0, modalRuns = 0, spaRuns = 0, spaSteps = 0;
+let rules = 0, runs = 0, links = 0, measured = 0, modalRuns = 0, spaRuns = 0, spaSteps = 0, lettered = 0;
 let openRuns = 0;
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 try {
@@ -55,6 +55,10 @@ try {
       }
       const s = await p.evaluate(() => ({ h1: document.querySelectorAll('h1').length, main: document.querySelectorAll('main').length, lang: document.documentElement.lang }));
       if (s.h1 !== 1 || s.main !== 1 || !s.lang) fail.push(`${path} @${w}: ${s.h1} h1, ${s.main} main, lang "${s.lang}"`);
+      // A browser names a heading of one span per letter letter by letter, so a lettered word must carry its text whole.
+      const spelled = await p.evaluate(() => [...document.querySelectorAll('.toon-type')].filter((t) => !t.querySelector(':scope > .toon-type-sr') || t.querySelector(':scope > [aria-hidden="true"]') === null).map((t) => t.textContent!.slice(0, 40)));
+      lettered += await p.locator('.toon-type').count();
+      for (const t of spelled) fail.push(`${path} @${w}: the lettering "${t}" reads letter by letter`);
       // The modal is closed at rest, so the run above never reads it. On the home page, open Privacy and run axe again.
       if (path === '/') {
         await p.click('footer a[href="/privacy.html"]');
@@ -118,7 +122,8 @@ try {
       const out: string[] = [];
       let n = 0;
       for (const el of document.querySelectorAll<HTMLElement>('main *, header *, footer *')) {
-        if (el.closest('[aria-hidden="true"], svg, .sr-only')) continue;
+        // A lettered heading hides its letters from a screen reader, not from the eye, so measure them all the same.
+        if (el.closest('svg, .sr-only') || (el.closest('[aria-hidden="true"]') && !el.closest('.toon-type'))) continue;
         // Measure the element's own text, not its box: a paragraph with a link inside is not a leaf, and its words can still be cut.
         const texts = [...el.childNodes].filter((t) => t.nodeType === 3 && t.textContent!.trim());
         if (!texts.length && el.children.length) continue;
@@ -147,6 +152,7 @@ try {
   await browser.close();
   server.stop(true);
 }
-console.log(`a11y: read ${pages.length} pages in ${runs} axe runs (390 and 1280 px) plus ${modalRuns} with the Privacy modal open and ${openRuns} with disclosures open, resolved ${links} internal links, routed ${spaSteps} client-side navigations and ran axe on ${spaRuns} of them, and measured ${measured} elements for reflow at 320 px; ${rules} rule passes, ${fail.length} failures`);
+console.log(`a11y: read ${pages.length} pages in ${runs} axe runs (390 and 1280 px) plus ${modalRuns} with the Privacy modal open and ${openRuns} with disclosures open, resolved ${links} internal links, routed ${spaSteps} client-side navigations and ran axe on ${spaRuns} of them, and measured ${measured} elements for reflow at 320 px; ${rules} rule passes, ${lettered} lettered words checked for a whole name, ${fail.length} failures`);
 if (runs !== pages.length * 2 || pages.length < 10 || modalRuns !== 2 || spaRuns !== 8 || links < pages.length || measured < pages.length * 10) { console.error(`a11y check read too little: ${runs} runs over ${pages.length} pages, ${links} links, ${measured} elements measured`); process.exit(1); }
+if (!lettered) fail.push('no lettering was read, so the lettering check examined nothing');
 if (fail.length) { console.error('a11y check FAILED:\n- ' + fail.join('\n- ')); process.exit(1); }
