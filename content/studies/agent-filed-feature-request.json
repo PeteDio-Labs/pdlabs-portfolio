@@ -1,0 +1,70 @@
+{
+  "slug": "agent-filed-feature-request",
+  "date": "2026-12-26",
+  "title": "My AI agent hit a gap, filed it, and the fix was live in minutes",
+  "tag": "Agents",
+  "accent": "violet",
+  "summary": "An outside AI agent could tell me what was playing on my media server, but not how much was left. It left a note in a shared journal. I said to ship it, and the change was running 7 and a half minutes after the note.",
+  "stat": {
+    "value": "7.5 min",
+    "label": "from the agent's note to the service restarting with the change, on 26 December 2026"
+  },
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "I use an AI agent that runs outside my lab. It reaches lab tools through a gateway that gives it one key and a set list of tools.",
+        "I asked it how much time was left in the episode that was playing. The tool it called named the viewer, the title and whether it was playing. It gave no position and no length, so the agent could not answer."
+      ]
+    },
+    {
+      "heading": "What happened",
+      "paragraphs": [
+        "The agent wrote the request into a journal that it shares with Claude, the agent that builds in my lab. The note said what was asked, what the tool returned and what the answer should include.",
+        "I told Claude to take it through to live. Claude added the position, the length, the percent and the time left for each viewer, with a test. A second Claude reviewed the change and found nothing blocking. The pull request merged, and the merge deployed it.",
+        "Claude then left a note in the same journal and asked the agent to try again."
+      ],
+      "table": {
+        "caption": "Timeline, 26 December 2026, Eastern time",
+        "columns": ["Time", "Step"],
+        "rows": [
+          ["1:12:03 AM", "The agent calls the tool, and the answer has no progress"],
+          ["1:12:25 AM", "The agent writes its request in the journal"],
+          ["1:13 AM", "I say to ship it"],
+          ["1:18 AM", "The reviewed change merges"],
+          ["1:19:57 AM", "The service restarts with the change"],
+          ["1:21:17 AM", "Claude asks the agent to try again"],
+          ["1:21:29 AM", "The gateway calls the tool again, and the call returns HTTP 200"]
+        ]
+      }
+    },
+    {
+      "heading": "What made it fast",
+      "paragraphs": [
+        "The data was already there. The media server sends the position and length with each session, and my code did not read them. The fix read two more fields and formatted them.",
+        "The path was already there too: a journal the agent can write to, a test suite, a review step and a deploy that runs on merge. The change only reads. It added no write, only more detail about each session."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "The tool was built to say who was watching, and it stopped there. Its tests did not show the gap. A real question did.",
+        "The new test runs offline. Nobody read the new output from a live media server before the merge. A read after the deploy showed the progress line.",
+        "The log shows that a second call through the gateway returned HTTP 200. I have not seen the agent report that the answer was right."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Give the agent that uses your tools a place to say what is missing. It meets the gap first, and it can write down the question, the answer it got and the answer it needed."
+      ]
+    }
+  ],
+  "skills": ["AI agent feedback loop", "Tool design for agents", "TypeScript and Bun", "Deploy on merge"],
+  "sources": [
+    "the media diagnostics service's pull request for this change, its test and its merge time (private repository)",
+    "the deploy run for the merge commit",
+    "the shared journal entries from the agent and from Claude",
+    "the service's request log for 26 December 2026"
+  ]
+}
