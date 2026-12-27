@@ -1,0 +1,70 @@
+{
+  "slug": "agent-plan-act-check",
+  "date": "2026-12-08",
+  "sources": [
+    "pete-bot pull requests 192 and 194 and their descriptions",
+    "the PET-995 work item comments of 2026-12-06",
+    "petedio-iac pull request 815"
+  ],
+  "title": "Taking the control flow away from a small model: a plan, act, check machine",
+  "tag": "AI agents",
+  "accent": "blue",
+  "summary": "My lab agent kept failing in the same four ways, so I moved the control flow into code and left the model two jobs: write a plan and write the report. I built it behind a switch and measured it before turning it on. It has not passed yet.",
+  "stat": {
+    "value": "15 of 17",
+    "label": "replay cases matched on the live model, and four thresholds failed, so the machine stays off"
+  },
+  "facts": [
+    {
+      "label": "Model jobs",
+      "value": "2",
+      "detail": "plan, and report, both with no tools"
+    },
+    {
+      "label": "Replay set",
+      "value": "17",
+      "detail": "cases from the failures of one day"
+    },
+    {
+      "label": "Thresholds",
+      "value": "4 of 7 missed",
+      "detail": "parse rate, intent, title match and write recall"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "My lab agent answers media questions in Discord, using a local Qwen model and read-only tools. On 2026-12-06 it failed in four ways. It invented a release year. It skipped the check that explains why a title is missing. It leaked a raw tool error into its answer. And it told me to use a command instead of showing the tap card. Each failure was the model deciding something that code could decide."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "A state machine for read questions. The model writes a plan as JSON, with no tools. Code validates the plan. Code then runs the read tools the plan names, checks the result, and re-plans up to twice. The model writes the final report, again with no tools. Code owns the table from intent to tools, the steps a question must run, the tool arguments, and the rule about a year the person typed. A tool error reaches the model as a class of error and never as text, and a report that names a tool is replaced by a template.",
+        "A write intent, or a plan that does not parse, hands back to the original loop, so the dry run and the Confirm tap are unchanged, and the machine is never given the tool that requests a write. A switch has three positions: off, shadow and on. Shadow answers with the old loop and logs what the machine would have planned beside it. I wrote a test for each of the four failures before the code, and the pull request records them.",
+        "Then I built the exam before the switch. A replay set holds 17 cases from that day's real questions and the four failure traps. A scorer sets thresholds for parse rate, intent accuracy, title match, writes planned as reads, invented years and 95th percentile latency. It prints how many cases it read, and a run that reads none fails. My rule is that the switch does not go to on until a run passes."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "Building the replay turned up a bug in my own code: validation stripped an invented year only for read intents, so a write intent kept it. I fixed that.",
+        "The live run, on the model that serves the lab, failed. It matched 15 of 17 cases. Parse rate was 0.94 against 0.95, intent accuracy 0.88 against 0.9, title match 0.89 against 0.9, and write recall 0.75 against a required 1. Write recall is the one that blocks: a request to change something was planned as a read. Invented years after validation were zero, and the 95th percentile plan took about four seconds. I did not change a threshold or a case to pass. The machine stays off, and the repository's setting is shadow."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "When a small model fails in a pattern, take the decision away from it and give it only the parts that need language. Then write the exam first, and let a failing score keep the switch off. A threshold that you lower to pass measures nothing."
+      ]
+    }
+  ],
+  "skills": [
+    "AI agents",
+    "Evaluation",
+    "State machines",
+    "Test-driven development",
+    "Guardrails"
+  ]
+}

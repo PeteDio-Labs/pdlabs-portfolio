@@ -1,0 +1,68 @@
+{
+  "slug": "docs-site-that-checks-itself",
+  "date": "2026-12-08",
+  "sources": [
+    "the PET-988 and PET-1010 work item comments of 2026-12-06 and 2026-12-07",
+    "petedio-iac pull request 798"
+  ],
+  "title": "A docs site that checks its own staleness, and the scan that would not bend",
+  "tag": "Documentation",
+  "accent": "yellow",
+  "summary": "Docs in my repos drifted from the machines they describe. I chose one docs-as-code site that pulls every repo's docs and the vault, shows how old each page's check is, and fails its build on accessibility. This is how far it got and what is not done.",
+  "stat": {
+    "value": "554",
+    "label": "accessibility failures that stopped three deploys, none fixed by relaxing the scan"
+  },
+  "facts": [
+    {
+      "label": "Sources",
+      "value": "Left in place",
+      "detail": "the build pulls each repo's docs folder and the vault"
+    },
+    {
+      "label": "Failed deploys",
+      "value": "3",
+      "detail": "before the first green one on 2026-12-07"
+    },
+    {
+      "label": "Status",
+      "value": "Not public",
+      "detail": "the public name was not attached when I last read it"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "Problem",
+      "paragraphs": [
+        "My documentation lives in many repositories and a vault. Pages say things that stopped being true, and a stale page looks as confident as a fresh one. I had written a rule that docs show the change, before and now. A rule needs a place that shows it and a check that notices rot."
+      ]
+    },
+    {
+      "heading": "What I built",
+      "paragraphs": [
+        "On 2026-12-06 I chose a docs-as-code site on Astro Starlight in my own design kit's look. The sources stay where they are. The build pulls each repo's docs folder and the vault with a read-only GitHub App token, so no one copies a page by hand. The design adds a stale-doc check that reads each page's verified date and its references, runs on pull requests and sweeps weekly. I have not verified that those runs are live. The home page shows a table of sections with the age of the oldest check and a stale chip. A change page shows Before and Now.",
+        "The hosting is Terraform in its own root: a private bucket, a CloudFront distribution with a certificate, an index-rewrite function, response header policies, its own deploy user, and a Cloudflare rule that sets an origin header. I applied it on 2026-12-06 and a fresh plan showed no changes. Credentials went in through scripts I ran, so no session placed a key."
+      ]
+    },
+    {
+      "heading": "What went wrong",
+      "paragraphs": [
+        "The first three production deploys failed the accessibility scan 554 times. None of the failures was on the home page. They came from pulled pages: empty table headers, tables that scroll, unnamed checkboxes in task lists and skipped heading levels. I did not relax the scan. A follow-up change repaired the pulled pages in the build, and the fourth deploy passed on 2026-12-07. An independent review had also found three defects, including that an empty read must fail the build and that an undated or future date must show, and those are fixed.",
+        "The site is not finished. When I last read the work item, the public name was not attached to the distribution yet, and no staging host existed for a phone review. Treat this as a build in progress."
+      ]
+    },
+    {
+      "heading": "Lesson",
+      "paragraphs": [
+        "Pull the docs to a place that measures them, and make the measurement fail the build. When pulled content breaks the accessibility scan, repair the content on the way in, and leave the scan alone."
+      ]
+    }
+  ],
+  "skills": [
+    "Documentation as code",
+    "Astro",
+    "AWS",
+    "Accessibility",
+    "Information architecture"
+  ]
+}
